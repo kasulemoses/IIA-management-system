@@ -1,0 +1,144 @@
+# Architecture & Delivery Roadmap
+
+Companion to [01-requirements-analysis.md](01-requirements-analysis.md).
+
+## 1. Guiding principles
+
+1. **One system of record.** Membership, billing, events and CPD share one identity, one ledger and one notification engine. This is the fix for the *"many small systems"* problem.
+2. **Modular monolith.** There is one backend codebase split into modules with clear boundaries. It is simple to run for a 4-person staff and roughly 1,000 members, and it can later grow extra portals (training, student, jobs) without a rewrite.
+3. **Configuration over code.** Categories, fees, membership year, grace periods, reminder schedules, ticket types and notification templates are data that staff edit.
+4. **Money is immutable.** Issued invoices and confirmed payments are never edited, only corrected with adjustments. Everything is audited.
+5. **Approvals and audit are built in from day one.** This covers maker-checker, time-bound delegated access and a full activity log.
+6. **Portable deployment.** Docker for the API, standard Postgres, S3-compatible storage. There is no lock-in to one host.
+
+## 2. Tech stack
+
+| Layer | Choice |
+|---|---|
+| Frontend | Next.js (App Router) · TypeScript · Tailwind CSS · React Hook Form + Zod · TanStack Query (staff tables) |
+| Backend | Python 3.12 · **FastAPI** · **SQLAlchemy 2.0** (typed ORM) · **Pydantic v2** · **Alembic** migrations · psycopg 3 |
+| Database | PostgreSQL 16 (**Neon** in production, Docker locally) |
+| Files | S3-compatible object storage (Cloudflare R2 / AWS S3 / Vercel Blob), with signed URLs |
+| Auth | Server-side sessions in httpOnly cookies, Argon2id password hashing, TOTP MFA for staff |
+| PDF | ReportLab (invoices, receipts, certificates, letters, cards). It is pure Python, so it is serverless-friendly |
+| Email / SMS | Pluggable adapters: email via Resend/SMTP, SMS via **Afro SMS** |
+| Payments | Gateway adapter interface, plus manual/offline payments and statement CSV reconciliation |
+| Quality | ruff, mypy, pytest (real Postgres), ESLint, `tsc`, Playwright (later), GitHub Actions CI |
+
+## 3. Repository layout
+
+```
+IIA-management-system/
+├── apps/
+│   ├── api/                      # FastAPI service
+│   │   ├── app/
+│   │   │   ├── core/             # config, db, security, permissions, errors, pagination
+│   │   │   ├── modules/
+│   │   │   │   ├── identity/     # users, sessions, MFA, roles, delegated grants
+│   │   │   │   ├── audit/        # append-only activity log
+│   │   │   │   ├── approvals/    # generic maker-checker requests
+│   │   │   │   ├── settings/     # org settings, membership year, numbering
+│   │   │   │   ├── members/      # people, profiles, memberships, status
+│   │   │   │   ├── applications/ # application workflow & documents
+│   │   │   │   ├── billing/      # catalog, invoices, payments, receipts, reconciliation
+│   │   │   │   ├── events/       # events, sessions, ticket types, registrations
+│   │   │   │   ├── checkin/      # tickets, scans, offline sync
+│   │   │   │   ├── notifications/# templates, outbox, email/SMS/in-app
+│   │   │   │   ├── cpd/          # CPD records, certificates
+│   │   │   │   ├── files/        # uploads, storage
+│   │   │   │   ├── reports/      # dashboards & exports
+│   │   │   │   └── integrations/ # ERP, IIA Global export, payment gateways
+│   │   │   └── main.py
+│   │   ├── migrations/           # Alembic
+│   │   └── tests/
+│   └── web/                      # Next.js app
+│       └── src/app/
+│           ├── (public)/         # website-facing: events, verification, apply
+│           ├── (portal)/         # member / applicant portal
+│           ├── (staff)/          # staff back-office
+│           └── checkin/          # offline-capable scanner (PWA)
+├── docs/
+├── docker-compose.yml            # local Postgres (+ Mailpit)
+└── .github/workflows/
+```
+
+Each backend module follows the same pattern: `models.py` (SQLAlchemy), `schemas.py` (Pydantic), `service.py` (business rules, transactions), `router.py` (HTTP) and `permissions.py`. Modules talk to each other through services, never through each other's tables.
+
+## 4. Core domain model (first cut)
+
+```mermaid
+erDiagram
+    USER ||--o| PERSON : "logs in as"
+    USER ||--o{ ROLE_GRANT : has
+    ROLE ||--o{ ROLE_GRANT : ""
+    ORGANISATION ||--o{ PERSON : employs
+    PERSON ||--o{ MEMBERSHIP_PERIOD : holds
+    MEMBERSHIP_CATEGORY ||--o{ MEMBERSHIP_PERIOD : ""
+    PERSON ||--o{ APPLICATION : submits
+    APPLICATION ||--o{ DOCUMENT : attaches
+    INVOICE ||--o{ INVOICE_LINE : contains
+    CATALOG_ITEM ||--o{ INVOICE_LINE : prices
+    PAYMENT ||--o{ ALLOCATION : "allocated via"
+    INVOICE ||--o{ ALLOCATION : "settled by"
+    PAYMENT ||--o| RECEIPT : produces
+    EVENT ||--o{ SESSION : has
+    EVENT ||--o{ TICKET_TYPE : offers
+    REGISTRATION ||--o{ TICKET : contains
+    TICKET ||--o{ CHECKIN_SCAN : scanned
+    PERSON ||--o{ CPD_RECORD : earns
+```
+
+Key decisions:
+- **Person and User are separate.** A person can be a member, an event attendee who never logs in, or a staff user. Migrated members exist before they ever log in.
+- **Membership periods** cover the **June–May** year. Status (Active, Grace, Not in Good Standing, Suspended, Resigned, Lapsed > 2 years) is **derived** from periods, payments and dates, so it is never stale.
+- **IIA Global member ID** is a staff-entered field. The system never generates it.
+- An **invoice can carry many lines**: renewal plus a conference ticket, or 10 employees under one organisation. **Payments are allocated** to invoices, so partial, over-, under- and third-party payments all work.
+- **Tickets carry a signed, random code** in the QR. Scans are idempotent (each has a client-generated UUID), so offline desks can sync safely and a second scan is flagged.
+- **Outbox pattern.** Business actions write notification and integration jobs in the same DB transaction. A worker sends them, so nothing is lost if email or SMS is down.
+
+## 5. Deployment
+
+| Piece | Recommended | Notes |
+|---|---|---|
+| Web (Next.js) | **Vercel** | Natural fit |
+| Database | **Neon** Postgres | Use the pooled connection string, SSL |
+| API (FastAPI) | **Option A:** Vercel Python Functions · **Option B:** Render / Railway / Fly.io container | See below |
+| Scheduled jobs | Vercel Cron (A) or a worker process (B) | Reminders, outbox, expiry status |
+| Files | Cloudflare R2 or S3 | Vercel's filesystem is read-only |
+
+**Option A (all on Vercel)** is possible: FastAPI runs as a Python serverless function. It has limits: cold starts, execution time limits, no always-on worker, and minute-level cron requires the Pro plan.
+**Option B** runs the API as an always-on container next to a background worker. It suits the scheduled reminders, outbox and statement imports this system needs.
+
+**Recommendation:** write the API so it runs in both (Dockerfile plus a Vercel entrypoint), develop against Docker locally, and pick the host before Phase 2. Serving the API under the same site (`/api` via Next.js rewrites, or `api.<domain>`) keeps session cookies first-party.
+
+## 6. Delivery roadmap
+
+The order follows the client's priorities (Section 16), but builds the shared foundations first: events need member pricing, which needs member records and billing.
+
+| Phase | Scope | Main deliverables |
+|---|---|---|
+| **0. Foundation** | Monorepo, tooling, CI | FastAPI skeleton, DB/Alembic, settings, error model, Next.js shell + Tailwind design system, docker-compose, GitHub Actions |
+| **1. Identity & governance** | Auth, RBAC, audit | Login, password reset, staff MFA, roles/permissions, **time-bound delegated grants**, **maker-checker approvals**, audit log, staff user admin |
+| **2. Configuration & billing core** | Money engine | Org settings (TIN, logo, numbering), membership categories & fees, catalog, invoices (PDF), payments, allocations, **Finance confirmation → receipt**, offline payments, **MTN/Airtel/bank CSV reconciliation**, exception alerts |
+| **3. Members & migration** | Member records | Person/organisation/membership periods, derived status, staff member management, **import from IIA Global / ERP / Hostalite exports** with validation report, account claim for migrated members |
+| **4. Events & registration** | Priority 1 | Event builder (sessions, speakers, sponsors, agenda), ticket types (member/non-member/early-bird/free/complimentary/group), public event pages + **website embed**, registration, register-now-pay-later invoices, capacity/waitlist |
+| **5. Tickets & check-in** | Priority 1 | QR tickets by email/portal, **offline-first PWA scanner**, multi-desk, search-and-check-in, per-day/session attendance, live counts, badges |
+| **6. Member portal** | Priority 1 | Dashboard (status first), profile + approval-gated changes, payment history, invoices/receipts, tickets, notices, support requests |
+| **7. Applications** | Priority 2 | Save-and-resume wizard, PDF uploads, declarations, invoice on application, staff email alert, reviewer checklist, return for correction, approve/reject, IIA Global ID entry, **IIA Global export**, 7-day SLA tracking |
+| **8. Renewals & standing** | Priority 2 | Renewal invoices for the June–May year, reminder schedule, grace → Not in Good Standing, reactivation fee (>2 yrs), self-suspend/cancel, digital card + **public QR verification**, good-standing letters |
+| **9. Notifications** | Cross-cutting | Template editor, email + **Afro SMS** + in-app, announcements with management approval, event reminder schedule, birthday emails |
+| **10. Dashboards & reports** | Priority 1 (grows with each phase) | Staff dashboard, member/finance/event reports, monthly & per-event packs, Excel/PDF export |
+| **11. CPD & certificates** | Priority 3 | CPD from paid attendance, external CPD submissions, targets & warnings, attendance certificates (paid attendees only) |
+| **12. Integrations** | | Payment gateway / mobile money (USSD where offered), **EMiCros ERP sync**, IIA Global |
+| **Later** | Future portals | Training & certification portal, student portal, job adverts, procurement, AFFIA 2029 |
+
+Notifications (9) and reports (10) are started as infrastructure in Phases 1–2, and each later phase adds its own templates and reports.
+
+## 7. Definition of done (every phase)
+
+- Alembic migration plus seed data
+- Pydantic schemas and OpenAPI docs
+- Service-level tests against a real Postgres, covering permission checks
+- Audit entries for state changes
+- Typed API client in the web app, with UI screens and empty, loading and error states
+- CI green: lint, type-check, tests

@@ -1,0 +1,62 @@
+import { Suspense } from "react";
+
+import { Badge } from "@/components/ui/badge";
+import { Card, CardDescription, CardTitle } from "@/components/ui/card";
+
+import { SystemStatus, SystemStatusSkeleton } from "./system-status";
+
+const areas = [
+  {
+    title: "Events",
+    description: "Conferences, workshops and CPD seminars with member and non-member pricing.",
+  },
+  {
+    title: "Membership",
+    description: "Apply online, upload documents, renew and track your standing.",
+  },
+  {
+    title: "Member portal",
+    description: "Your status, invoices, receipts, tickets, certificates and CPD hours.",
+  },
+  {
+    title: "Staff back-office",
+    description: "Applications, payments, events, check-in and reports in one place.",
+  },
+];
+
+export default function HomePage() {
+  return (
+    <div className="mx-auto max-w-6xl px-6 py-12">
+      <section className="max-w-2xl">
+        <Badge tone="brand">In development</Badge>
+        <h1 className="mt-4 text-3xl font-semibold tracking-tight text-brand-900 sm:text-4xl">
+          IIA Uganda Management System
+        </h1>
+        <p className="mt-3 text-fg-muted">
+          One system for membership, billing, events and CPD for the Institute of Internal
+          Auditors Uganda.
+        </p>
+      </section>
+
+      <div className="mt-10 grid gap-6 lg:grid-cols-3">
+        <section aria-label="Planned areas" className="grid gap-4 sm:grid-cols-2 lg:col-span-2">
+          {areas.map((area) => (
+            <Card key={area.title}>
+              <div className="flex items-start justify-between gap-2">
+                <CardTitle>{area.title}</CardTitle>
+                <Badge>Coming soon</Badge>
+              </div>
+              <CardDescription>{area.description}</CardDescription>
+            </Card>
+          ))}
+        </section>
+
+        <aside>
+          <Suspense fallback={<SystemStatusSkeleton />}>
+            <SystemStatus />
+          </Suspense>
+        </aside>
+      </div>
+    </div>
+  );
+}

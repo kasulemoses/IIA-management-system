@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. Components use semantic names (brand, surface, muted, ...)
+ * rather than raw palette values, so the theme can change in one place.
+ */
+@theme {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  /* IIA navy */
+  --color-brand-50: #eef4fb;
+  --color-brand-100: #d6e3f4;
+  --color-brand-200: #adc7e9;
+  --color-brand-300: #7ea5d9;
+  --color-brand-400: #4f81bd;
+  --color-brand-500: #2f64a6;
+  --color-brand-600: #224f88;
+  --color-brand-700: #1b3f6d;
+  --color-brand-800: #17365d;
+  --color-brand-900: #0f243f;
+  --color-brand-950: #08162a;
+
+  --color-success-50: #ecfdf3;
+  --color-success-600: #15803d;
+  --color-success-700: #166534;
+  --color-warning-50: #fffbeb;
+  --color-warning-600: #b45309;
+  --color-warning-700: #92400e;
+  --color-danger-50: #fef2f2;
+  --color-danger-600: #dc2626;
+  --color-danger-700: #b91c1c;
+
+  --radius-card: 0.75rem;
+}
+
+@layer base {
+  :root {
+    --surface: #ffffff;
+    --surface-muted: #f6f8fb;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --text-muted: #475569;
+    color-scheme: light;
+  }
+
+  body {
+    background: var(--surface-muted);
+    color: var(--text);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+}
+
+@theme inline {
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: var(--border);
+  --color-fg: var(--text);
+  --color-fg-muted: var(--text-muted);
+}

@@ -1,0 +1,44 @@
+import { toApiError } from "./errors";
+
+export const API_PREFIX = "/api/v1";
+
+/**
+ * Base URL for API calls. In the browser we use relative URLs (proxied by
+ * Next.js rewrites); on the server we call the API service directly.
+ */
+function baseUrl(): string {
+  if (typeof window !== "undefined") return "";
+  return process.env.API_URL ?? "http://localhost:8000";
+}
+
+export interface ApiRequestInit extends Omit<RequestInit, "body"> {
+  /** JSON-serialisable request body. */
+  json?: unknown;
+}
+
+/** Typed fetch against the IIA API. Throws ApiError for non-2xx responses. */
+export async function apiFetch<T>(path: string, init: ApiRequestInit = {}): Promise<T> {
+  const { json, headers, ...rest } = init;
+  const response = await fetch(`${baseUrl()}${API_PREFIX}${path}`, {
+    ...rest,
+    headers: {
+      Accept: "application/json",
+      ...(json !== undefined ? { "Content-Type": "application/json" } : {}),
+      ...headers,
+    },
+    body: json !== undefined ? JSON.stringify(json) : undefined,
+  });
+
+  const text = await response.text();
+  let body: unknown = null;
+  if (text) {
+    try {
+      body = JSON.parse(text);
+    } catch {
+      body = text;
+    }
+  }
+
+  if (!response.ok) throw toApiError(response.status, body);
+  return body as T;
+}
