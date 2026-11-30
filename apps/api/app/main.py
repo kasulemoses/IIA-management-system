@@ -7,8 +7,13 @@ from app import __version__
 from app.core.config import Settings, get_settings
 from app.core.errors import ErrorResponse, register_error_handlers
 from app.core.logging import configure_logging
-from app.core.middleware import REQUEST_ID_HEADER, RequestContextMiddleware
+from app.core.middleware import REQUEST_ID_HEADER, CSRFHeaderMiddleware, RequestContextMiddleware
+from app.modules.access.router import router as access_router
+from app.modules.approvals.router import router as approvals_router
+from app.modules.audit.router import router as audit_router
 from app.modules.health.router import router as health_router
+from app.modules.identity.router import router as auth_router
+from app.modules.staff.router import router as staff_router
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -23,6 +28,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redoc_url=None,
         responses={
             400: {"model": ErrorResponse},
+            401: {"model": ErrorResponse},
+            403: {"model": ErrorResponse},
             422: {"model": ErrorResponse},
             500: {"model": ErrorResponse},
         },
@@ -36,11 +43,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["*"],
         expose_headers=[REQUEST_ID_HEADER],
     )
+    app.add_middleware(
+        CSRFHeaderMiddleware,
+        api_prefix=settings.api_prefix,
+        exempt_paths=settings.csrf_exempt_paths,
+    )
+    # Added last so it runs first: every response (even CSRF rejections) gets a request ID.
     app.add_middleware(RequestContextMiddleware)
     register_error_handlers(app)
 
     api = APIRouter(prefix=settings.api_prefix)
-    api.include_router(health_router)
+    for router in (
+        health_router,
+        auth_router,
+        staff_router,
+        access_router,
+        approvals_router,
+        audit_router,
+    ):
+        api.include_router(router)
     app.include_router(api)
 
     return app

@@ -6,7 +6,7 @@ transaction that is rolled back afterwards, so tests never see each other's data
 """
 
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 import pytest
 from alembic import command
@@ -18,6 +18,8 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Environment, Settings, get_settings
 from app.core.db import get_db
+from app.core.email import MemoryEmailSender, get_email_sender
+from app.core.middleware import CSRF_HEADER
 from app.main import create_app
 
 API_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -31,6 +33,8 @@ def settings() -> Settings:
         environment=Environment.TEST,
         database_url=url,
         cors_origins=["http://testserver"],
+        email_backend="memory",
+        web_base_url="http://web.test",
     )
 
 
@@ -67,18 +71,54 @@ def db_session(engine: Engine) -> Iterator[Session]:
 
 
 @pytest.fixture
-def app(settings: Settings, db_session: Session) -> FastAPI:
-    application = create_app(settings)
-
-    def _override_db() -> Iterator[Session]:
-        yield db_session
-
-    application.dependency_overrides[get_db] = _override_db
-    application.dependency_overrides[get_settings] = lambda: settings
-    return application
+def mailbox() -> MemoryEmailSender:
+    return MemoryEmailSender()
 
 
 @pytest.fixture
-def client(app: FastAPI) -> Iterator[TestClient]:
-    with TestClient(app, raise_server_exceptions=False) as test_client:
-        yield test_client
+def app(settings: Settings, db_session: Session, mailbox: MemoryEmailSender) -> FastAPI:
+    application = create_app(settings)
+
+    def _override_db() -> Iterator[Session]:
+        # Mirror get_db: a request's changes are kept on success, undone on error.
+        nested = db_session.begin_nested()
+        try:
+            yield db_session
+        except Exception:
+            if nested.is_active:
+                nested.rollback()
+            raise
+        if nested.is_active:
+            nested.commit()
+
+    application.dependency_overrides[get_db] = _override_db
+    application.dependency_overrides[get_settings] = lambda: settings
+    application.dependency_overrides[get_email_sender] = lambda: mailbox
+    return application
+
+
+ClientFactory = Callable[[], TestClient]
+
+
+@pytest.fixture
+def client_factory(app: FastAPI) -> Iterator[ClientFactory]:
+    """Each call returns an independent browser (own cookie jar)."""
+    clients: list[TestClient] = []
+
+    def make() -> TestClient:
+        c = TestClient(app, raise_server_exceptions=False, headers={CSRF_HEADER: "test"})
+        c.__enter__()
+        clients.append(c)
+        return c
+
+    yield make
+    for c in clients:
+        c.__exit__(None, None, None)
+
+
+@pytest.fixture
+def client(client_factory: ClientFactory) -> TestClient:
+    return client_factory()
+
+
+pytest_plugins = ["tests.factories"]

@@ -41,13 +41,19 @@ make migrate
 make api
 ```
 
+Create the first administrator (once per environment). It prints a link to set their password:
+
+```bash
+cd apps/api && .venv/bin/python -m app.cli create-admin --email you@example.org --name "Your Name"
+```
+
 Run the web app in another terminal:
 
 ```bash
 make web
 ```
 
-- Web: http://localhost:3000
+- Web: http://localhost:3000 (staff area at `/staff`)
 - API docs: http://localhost:8000/api/v1/docs
 
 The web app proxies `/api/v1/*` to the API (`API_URL` in `apps/web/.env.local`), so the browser only ever talks to one origin.
@@ -67,3 +73,13 @@ The web app proxies `/api/v1/*` to the API (`API_URL` in `apps/web/.env.local`),
 - **Errors:** services raise `AppError` subclasses (`NotFoundError`, `ConflictError`, ...). Every error response has the shape `{"error": {"code", "message", "details", "request_id"}}`.
 - **Tests** run against a real Postgres. Each test runs in a transaction that is rolled back.
 - **Frontend API calls** go through `apiFetch` in `src/lib/api/client.ts`, which throws a typed `ApiError`.
+
+## Security model (Phase 1)
+
+- **Sessions:** opaque random tokens in an `HttpOnly`, `SameSite=Lax` cookie. Only a SHA-256 hash is stored. Sessions have absolute and idle timeouts.
+- **CSRF:** every request that changes data must send `X-Requested-With`. `apiFetch` adds it automatically.
+- **Passwords:** Argon2id hashing, a 12-character minimum, and lockout after repeated failures. Reset and invitation links are single-use and expire.
+- **Two-step verification:** authenticator-app (TOTP) codes are required for all staff. Codes can't be replayed, and staff get 10 single-use recovery codes. Secrets are encrypted with `SECRET_KEY`.
+- **Roles:** permissions are defined in code (`app/core/permissions.py`). A grant can have an end date (*delegation*) and then expires automatically.
+- **Maker-checker:** granting System administrator, Management or Finance officer creates an approval request. Nobody can approve their own request, or one that affects their own account.
+- **Activity log:** every security-relevant action is recorded with the actor, IP address and request ID. The database rejects updates and deletes on that table.

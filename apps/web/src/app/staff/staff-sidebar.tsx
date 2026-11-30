@@ -1,0 +1,37 @@
+import { can, requireStaff } from "@/lib/auth/session";
+
+import { SignOutButton } from "./sign-out-button";
+import { StaffNav, type NavItem } from "./staff-nav";
+
+export async function StaffSidebar() {
+  const me = await requireStaff();
+
+  const items: NavItem[] = [
+    { href: "/staff", label: "Dashboard" },
+    ...(can(me, "staff.users.read") ? [{ href: "/staff/users", label: "Staff & roles" }] : []),
+    { href: "/staff/approvals", label: "Approvals" },
+    ...(can(me, "audit.read") ? [{ href: "/staff/audit", label: "Activity log" }] : []),
+    { href: "/staff/account", label: "My account" },
+  ];
+
+  return (
+    <>
+      <StaffNav items={items} />
+      <div className="mt-6 hidden border-t border-border pt-4 md:block">
+        <p className="truncate text-sm font-medium text-fg">{me.user.full_name}</p>
+        <p className="truncate text-xs text-fg-muted">{me.user.email}</p>
+        <SignOutButton className="mt-3" />
+      </div>
+    </>
+  );
+}
+
+export function StaffSidebarSkeleton() {
+  return (
+    <div className="space-y-2" aria-busy>
+      {Array.from({ length: 4 }, (_, i) => (
+        <div key={i} className="h-9 animate-pulse rounded-lg bg-border/60" />
+      ))}
+    </div>
+  );
+}

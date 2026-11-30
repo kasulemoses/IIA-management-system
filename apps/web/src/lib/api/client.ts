@@ -21,8 +21,11 @@ export async function apiFetch<T>(path: string, init: ApiRequestInit = {}): Prom
   const { json, headers, ...rest } = init;
   const response = await fetch(`${baseUrl()}${API_PREFIX}${path}`, {
     ...rest,
+    credentials: "same-origin",
     headers: {
       Accept: "application/json",
+      // Required by the API on requests that change data (CSRF protection).
+      "X-Requested-With": "fetch",
       ...(json !== undefined ? { "Content-Type": "application/json" } : {}),
       ...headers,
     },
@@ -40,5 +43,5 @@ export async function apiFetch<T>(path: string, init: ApiRequestInit = {}): Prom
   }
 
   if (!response.ok) throw toApiError(response.status, body);
-  return body as T;
+  return (response.status === 204 ? undefined : body) as T;
 }
