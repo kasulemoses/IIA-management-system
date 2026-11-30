@@ -30,3 +30,45 @@ export function ApprovalStatusBadge({ status }: { status: ApprovalStatus }) {
     <Badge tone={approvalTones[status]}>{status.charAt(0).toUpperCase() + status.slice(1)}</Badge>
   );
 }
+
+const invoiceTones = {
+  draft: "neutral",
+  issued: "brand",
+  partially_paid: "warning",
+  paid: "success",
+  void: "danger",
+} as const;
+
+const invoiceLabels = {
+  draft: "Draft",
+  issued: "Issued",
+  partially_paid: "Part paid",
+  paid: "Paid",
+  void: "Void",
+} as const;
+
+export function InvoiceStatusBadge({
+  status,
+  overdue = false,
+}: {
+  status: keyof typeof invoiceTones;
+  overdue?: boolean;
+}) {
+  if (overdue) return <Badge tone="danger">Overdue</Badge>;
+  return <Badge tone={invoiceTones[status]}>{invoiceLabels[status]}</Badge>;
+}
+
+const paymentTones = {
+  pending: "warning",
+  confirmed: "success",
+  rejected: "neutral",
+  reversed: "danger",
+} as const;
+
+export function PaymentStatusBadge({ status }: { status: keyof typeof paymentTones }) {
+  return (
+    <Badge tone={paymentTones[status]}>
+      {status === "pending" ? "Awaiting confirmation" : status.charAt(0).toUpperCase() + status.slice(1)}
+    </Badge>
+  );
+}

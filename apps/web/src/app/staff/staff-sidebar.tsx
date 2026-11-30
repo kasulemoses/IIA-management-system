@@ -9,8 +9,13 @@ export async function StaffSidebar() {
   const items: NavItem[] = [
     { href: "/staff", label: "Dashboard" },
     ...(can(me, "staff.users.read") ? [{ href: "/staff/users", label: "Staff & roles" }] : []),
+    ...(can(me, "billing.read") ? [{ href: "/staff/billing", label: "Billing" }] : []),
+    ...(can(me, "billing.read") || can(me, "billing.fees.manage")
+      ? [{ href: "/staff/fees", label: "Fees & categories" }]
+      : []),
     { href: "/staff/approvals", label: "Approvals" },
     ...(can(me, "audit.read") ? [{ href: "/staff/audit", label: "Activity log" }] : []),
+    ...(can(me, "settings.manage") ? [{ href: "/staff/settings", label: "Settings" }] : []),
     { href: "/staff/account", label: "My account" },
   ];
 

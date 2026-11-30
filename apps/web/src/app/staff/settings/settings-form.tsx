@@ -1,0 +1,139 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardTitle } from "@/components/ui/card";
+import { Field, Input, Select, Textarea } from "@/components/ui/field";
+import { apiFetch } from "@/lib/api/client";
+import type { Organisation } from "@/lib/api/types";
+
+import { useMutation } from "../use-mutation";
+
+const MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+export function SettingsForm({ org }: { org: Organisation }) {
+  const { run, pending, error } = useMutation();
+  const [saved, setSaved] = useState(false);
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const f = new FormData(event.currentTarget);
+    const text = (k: string) => String(f.get(k) ?? "").trim();
+    const optional = (k: string) => text(k) || null;
+    setSaved(false);
+    const ok = await run(async () => {
+      await apiFetch("/settings/organisation", {
+        method: "PATCH",
+        json: {
+          legal_name: text("legal_name"),
+          short_name: text("short_name"),
+          tin: optional("tin"),
+          address: text("address"),
+          phone: optional("phone"),
+          email: optional("email"),
+          website: optional("website"),
+          membership_year_start_month: Number(f.get("membership_year_start_month")),
+          invoice_prefix: text("invoice_prefix").toUpperCase(),
+          receipt_prefix: text("receipt_prefix").toUpperCase(),
+          invoice_due_days: Number(f.get("invoice_due_days")),
+          payment_instructions: text("payment_instructions"),
+          invoice_footer: text("invoice_footer"),
+          payments_require_second_person: f.get("payments_require_second_person") === "on",
+        },
+      });
+      return true;
+    });
+    if (ok) setSaved(true);
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="max-w-3xl space-y-6">
+      {error && <Alert tone="danger">{error}</Alert>}
+      {saved && <Alert tone="success">Settings saved.</Alert>}
+      <Card>
+        <CardTitle>Organisation</CardTitle>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <Field label="Legal name" htmlFor="legal_name">
+            <Input id="legal_name" name="legal_name" defaultValue={org.legal_name} required />
+          </Field>
+          <Field label="Short name" htmlFor="short_name">
+            <Input id="short_name" name="short_name" defaultValue={org.short_name} required />
+          </Field>
+          <Field label="TIN" htmlFor="tin" hint="Printed on invoices and receipts.">
+            <Input id="tin" name="tin" defaultValue={org.tin ?? ""} />
+          </Field>
+          <Field label="Phone" htmlFor="phone">
+            <Input id="phone" name="phone" defaultValue={org.phone ?? ""} />
+          </Field>
+          <Field label="Email" htmlFor="email">
+            <Input id="email" name="email" type="email" defaultValue={org.email ?? ""} />
+          </Field>
+          <Field label="Website" htmlFor="website">
+            <Input id="website" name="website" defaultValue={org.website ?? ""} />
+          </Field>
+          <div className="sm:col-span-2">
+            <Field label="Postal / physical address" htmlFor="address">
+              <Textarea id="address" name="address" defaultValue={org.address} />
+            </Field>
+          </div>
+        </div>
+      </Card>
+
+      <Card>
+        <CardTitle>Billing</CardTitle>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <Field label="Membership year starts in" htmlFor="membership_year_start_month">
+            <Select id="membership_year_start_month" name="membership_year_start_month" defaultValue={org.membership_year_start_month}>
+              {MONTHS.map((m, i) => (
+                <option key={m} value={i + 1}>
+                  {m}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Invoices due after (days)" htmlFor="invoice_due_days">
+            <Input id="invoice_due_days" name="invoice_due_days" type="number" min="0" max="365" defaultValue={org.invoice_due_days} />
+          </Field>
+          <Field label="Invoice number prefix" htmlFor="invoice_prefix" hint={`e.g. ${org.invoice_prefix}-2026-000001`}>
+            <Input id="invoice_prefix" name="invoice_prefix" defaultValue={org.invoice_prefix} pattern="[A-Za-z0-9]+" required />
+          </Field>
+          <Field label="Receipt number prefix" htmlFor="receipt_prefix" hint={`e.g. ${org.receipt_prefix}-2026-000001`}>
+            <Input id="receipt_prefix" name="receipt_prefix" defaultValue={org.receipt_prefix} pattern="[A-Za-z0-9]+" required />
+          </Field>
+          <div className="sm:col-span-2">
+            <Field label="How to pay (printed on every invoice)" htmlFor="payment_instructions" hint="Bank account, MTN / Airtel merchant codes…">
+              <Textarea id="payment_instructions" name="payment_instructions" defaultValue={org.payment_instructions} />
+            </Field>
+          </div>
+          <div className="sm:col-span-2">
+            <Field label="Invoice footer" htmlFor="invoice_footer">
+              <Textarea id="invoice_footer" name="invoice_footer" defaultValue={org.invoice_footer} className="min-h-14" />
+            </Field>
+          </div>
+          <label className="flex items-start gap-2 text-sm sm:col-span-2">
+            <input
+              type="checkbox"
+              name="payments_require_second_person"
+              defaultChecked={org.payments_require_second_person}
+              className="mt-1"
+            />
+            <span>
+              A different person must confirm a payment that someone recorded by hand
+              <span className="block text-xs text-fg-muted">
+                Recommended. Payments matched from a bank or mobile-money statement are already verified.
+              </span>
+            </span>
+          </label>
+        </div>
+      </Card>
+      <Button type="submit" disabled={pending}>
+        {pending ? "Saving…" : "Save settings"}
+      </Button>
+    </form>
+  );
+}

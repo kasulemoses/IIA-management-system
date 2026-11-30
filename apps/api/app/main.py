@@ -11,8 +11,10 @@ from app.core.middleware import REQUEST_ID_HEADER, CSRFHeaderMiddleware, Request
 from app.modules.access.router import router as access_router
 from app.modules.approvals.router import router as approvals_router
 from app.modules.audit.router import router as audit_router
+from app.modules.billing.router import router as billing_router
 from app.modules.health.router import router as health_router
 from app.modules.identity.router import router as auth_router
+from app.modules.settings.router import router as settings_router
 from app.modules.staff.router import router as staff_router
 
 
@@ -60,6 +62,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         access_router,
         approvals_router,
         audit_router,
+        settings_router,
+        billing_router,
     ):
         api.include_router(router)
     app.include_router(api)

@@ -44,7 +44,7 @@ export function GrantsTable({ grants, canRevoke }: { grants: Grant[]; canRevoke:
               <Th>Status</Th>
               <Th>Period</Th>
               <Th>Given by</Th>
-              {canRevoke && <Th className="sr-only">Actions</Th>}
+              {canRevoke && <Th><span className="sr-only">Actions</span></Th>}
             </tr>
           </thead>
           <tbody>

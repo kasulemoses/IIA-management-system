@@ -8,15 +8,38 @@ from app.core.db import Base
 from app.modules.access.models import Role, RoleGrant
 from app.modules.approvals.models import ApprovalRequest
 from app.modules.audit.models import AuditEvent
+from app.modules.billing.models import (
+    CatalogItem,
+    Invoice,
+    InvoiceLine,
+    Payment,
+    PaymentAllocation,
+    Receipt,
+    StatementImport,
+    StatementLine,
+)
 from app.modules.identity.models import ActionToken, User, UserSession
+from app.modules.membership.models import MembershipCategory
+from app.modules.settings.models import DocumentSequence, OrganisationSettings
 
 __all__ = [
     "ActionToken",
     "ApprovalRequest",
     "AuditEvent",
     "Base",
+    "CatalogItem",
+    "DocumentSequence",
+    "Invoice",
+    "InvoiceLine",
+    "MembershipCategory",
+    "OrganisationSettings",
+    "Payment",
+    "PaymentAllocation",
+    "Receipt",
     "Role",
     "RoleGrant",
+    "StatementImport",
+    "StatementLine",
     "User",
     "UserSession",
 ]

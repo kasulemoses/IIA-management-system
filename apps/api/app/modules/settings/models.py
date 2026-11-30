@@ -1,0 +1,55 @@
+"""Organisation-wide settings (a single row) and gap-free document numbering."""
+
+from datetime import datetime
+
+from sqlalchemy import Boolean, CheckConstraint, DateTime, Integer, String, Text, func
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.core.db import Base
+
+
+class OrganisationSettings(Base):
+    __tablename__ = "organisation_settings"
+    __table_args__ = (
+        CheckConstraint("id = 1", name="singleton"),
+        CheckConstraint(
+            "membership_year_start_month BETWEEN 1 AND 12", name="year_start_month_valid"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
+    legal_name: Mapped[str] = mapped_column(String(200))
+    short_name: Mapped[str] = mapped_column(String(50))
+    tin: Mapped[str | None] = mapped_column(String(30))
+    address: Mapped[str] = mapped_column(Text, default="", server_default="")
+    phone: Mapped[str | None] = mapped_column(String(50))
+    email: Mapped[str | None] = mapped_column(String(254))
+    website: Mapped[str | None] = mapped_column(String(200))
+    currency: Mapped[str] = mapped_column(String(3), default="UGX", server_default="UGX")
+    # 6 = membership year runs June-May.
+    membership_year_start_month: Mapped[int] = mapped_column(Integer, default=6)
+    invoice_prefix: Mapped[str] = mapped_column(String(10), default="INV")
+    receipt_prefix: Mapped[str] = mapped_column(String(10), default="RCT")
+    invoice_due_days: Mapped[int] = mapped_column(Integer, default=30)
+    # Shown on invoices: bank account(s), MTN/Airtel merchant codes, etc.
+    payment_instructions: Mapped[str] = mapped_column(Text, default="", server_default="")
+    invoice_footer: Mapped[str] = mapped_column(Text, default="", server_default="")
+    # Maker-checker for manually recorded payments: the person confirming a
+    # payment must not be the person who recorded it.
+    payments_require_second_person: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default="true"
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class DocumentSequence(Base):
+    """Next number per document type and year. Rows are locked while numbering,
+    so numbers are unique and have no gaps even under concurrent requests."""
+
+    __tablename__ = "document_sequences"
+
+    key: Mapped[str] = mapped_column(String(30), primary_key=True)
+    year: Mapped[int] = mapped_column(Integer, primary_key=True)
+    next_value: Mapped[int] = mapped_column(Integer, default=1)

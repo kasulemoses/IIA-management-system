@@ -83,3 +83,11 @@ The web app proxies `/api/v1/*` to the API (`API_URL` in `apps/web/.env.local`),
 - **Roles:** permissions are defined in code (`app/core/permissions.py`). A grant can have an end date (*delegation*) and then expires automatically.
 - **Maker-checker:** granting System administrator, Management or Finance officer creates an approval request. Nobody can approve their own request, or one that affects their own account.
 - **Activity log:** every security-relevant action is recorded with the actor, IP address and request ID. The database rejects updates and deletes on that table.
+
+## Billing model (Phase 2)
+
+- **Fee catalog:** every chargeable item has one current price. New items, price changes and new membership categories only take effect after a second person approves them.
+- **Invoices:** draft, then issued (gap-free number such as `INV-2026-000001`, PDF emailed), then part-paid or paid. Catalog prices can't be overridden; donations take any amount. Voiding needs approval and is blocked while payments exist.
+- **Payments:** a recorded payment can be split across several invoices. It counts only once Finance confirms it, and confirming issues a numbered receipt (PDF emailed). Optionally, the person confirming must differ from the one who recorded it. Money not allocated stays as credit to apply later. Reversals need approval. A transaction ID can't be recorded twice.
+- **Statements:** import MTN, Airtel or bank CSVs. Column suggestions are automatic. Re-imports skip transactions already seen. Known transaction IDs match automatically, and invoice numbers quoted in the narration are suggested.
+- **Membership year:** configurable start month (June by default, so June–May).

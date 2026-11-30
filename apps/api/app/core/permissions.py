@@ -28,6 +28,7 @@ class Permission(StrEnum):
 
     # Billing
     BILLING_READ = "billing.read"
+    BILLING_INVOICES_MANAGE = "billing.invoices.manage"
     BILLING_PAYMENTS_RECORD = "billing.payments.record"
     BILLING_PAYMENTS_CONFIRM = "billing.payments.confirm"
     BILLING_FEES_MANAGE = "billing.fees.manage"
@@ -58,6 +59,7 @@ PERMISSION_DESCRIPTIONS: dict[Permission, str] = {
     Permission.APPLICATIONS_REVIEW: "Review membership applications",
     Permission.APPLICATIONS_APPROVE: "Approve or reject membership applications",
     Permission.BILLING_READ: "View invoices, payments and receipts",
+    Permission.BILLING_INVOICES_MANAGE: "Create, issue and request voiding of invoices",
     Permission.BILLING_PAYMENTS_RECORD: "Record offline payments",
     Permission.BILLING_PAYMENTS_CONFIRM: "Confirm payments and issue receipts",
     Permission.BILLING_FEES_MANAGE: "Manage membership categories and fees",
@@ -121,6 +123,7 @@ SYSTEM_ROLE_PERMISSIONS: dict[SystemRole, frozenset[str]] = {
         {
             P.MEMBERS_READ,
             P.BILLING_READ,
+            P.BILLING_INVOICES_MANAGE,
             P.BILLING_PAYMENTS_RECORD,
             P.BILLING_PAYMENTS_CONFIRM,
             P.APPROVALS_READ,
@@ -142,7 +145,7 @@ SYSTEM_ROLE_PERMISSIONS: dict[SystemRole, frozenset[str]] = {
     SystemRole.CHECKIN_STAFF: frozenset({P.CHECKIN_SCAN}),
     SystemRole.WEBSITE_EDITOR: frozenset({P.CONTENT_MANAGE, P.EVENTS_READ}),
     SystemRole.BUSINESS_DEVELOPMENT: frozenset(
-        {P.BILLING_FEES_MANAGE, P.MEMBERS_READ, P.REPORTS_READ, P.APPROVALS_READ}
+        {P.BILLING_FEES_MANAGE, P.BILLING_READ, P.MEMBERS_READ, P.REPORTS_READ, P.APPROVALS_READ}
     ),
 }
 

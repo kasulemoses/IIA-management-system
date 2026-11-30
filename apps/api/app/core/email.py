@@ -17,10 +17,18 @@ logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
+class Attachment:
+    filename: str
+    content: bytes
+    mime_type: str = "application/pdf"
+
+
+@dataclass(frozen=True)
 class EmailMessage:
     to: str
     subject: str
     text: str
+    attachments: tuple[Attachment, ...] = ()
 
 
 class EmailSender(Protocol):
@@ -31,7 +39,14 @@ class ConsoleEmailSender:
     """Development: print emails to the log."""
 
     def send(self, message: EmailMessage) -> None:
-        logger.info("EMAIL to=%s subject=%s\n%s", message.to, message.subject, message.text)
+        names = ", ".join(a.filename for a in message.attachments) or "none"
+        logger.info(
+            "EMAIL to=%s subject=%s attachments=%s\n%s",
+            message.to,
+            message.subject,
+            names,
+            message.text,
+        )
 
 
 @dataclass
@@ -55,6 +70,14 @@ class SmtpEmailSender:
         mime["To"] = message.to
         mime["Subject"] = message.subject
         mime.set_content(message.text)
+        for attachment in message.attachments:
+            maintype, subtype = attachment.mime_type.split("/", 1)
+            mime.add_attachment(
+                attachment.content,
+                maintype=maintype,
+                subtype=subtype,
+                filename=attachment.filename,
+            )
         with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=15) as smtp:
             if s.smtp_use_tls:
                 smtp.starttls()
