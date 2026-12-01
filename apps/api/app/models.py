@@ -19,7 +19,13 @@ from app.modules.billing.models import (
     StatementLine,
 )
 from app.modules.identity.models import ActionToken, User, UserSession
-from app.modules.membership.models import MembershipCategory
+from app.modules.membership.models import (
+    Member,
+    MemberImport,
+    MembershipCategory,
+    MembershipPeriod,
+    Organisation,
+)
 from app.modules.settings.models import DocumentSequence, OrganisationSettings
 
 __all__ = [
@@ -31,7 +37,11 @@ __all__ = [
     "DocumentSequence",
     "Invoice",
     "InvoiceLine",
+    "Member",
+    "MemberImport",
     "MembershipCategory",
+    "MembershipPeriod",
+    "Organisation",
     "OrganisationSettings",
     "Payment",
     "PaymentAllocation",

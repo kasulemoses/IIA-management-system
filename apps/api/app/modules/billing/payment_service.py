@@ -207,7 +207,7 @@ def _apply_allocation(db: Session, allocation: PaymentAllocation) -> Invoice:
             "outstanding. Adjust the allocation before confirming."
         )
     invoice.amount_paid += allocation.amount
-    refresh_status(invoice)
+    refresh_status(db, invoice)
     return invoice
 
 
@@ -340,7 +340,7 @@ def allocate_credit(
         )
         db.add(allocation)
     invoice.amount_paid += value
-    refresh_status(invoice)
+    refresh_status(db, invoice)
     db.flush()
     audit.record(
         db,
@@ -396,7 +396,7 @@ def _execute_reversal(
     for allocation in get_allocations(db, payment.id):
         invoice = get_invoice(db, allocation.invoice_id, lock=True)
         invoice.amount_paid = max(ZERO, invoice.amount_paid - allocation.amount)
-        refresh_status(invoice)
+        refresh_status(db, invoice)
     now = utcnow()
     payment.status = PaymentStatus.REVERSED
     payment.reversed_at = now

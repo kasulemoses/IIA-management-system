@@ -21,6 +21,8 @@ class OrganisationOut(BaseModel):
     payment_instructions: str
     invoice_footer: str
     payments_require_second_person: bool
+    grace_period_days: int
+    reactivation_after_years: int
     updated_at: datetime
 
 
@@ -43,6 +45,8 @@ class OrganisationUpdate(BaseModel):
     payment_instructions: str | None = Field(default=None, max_length=4000)
     invoice_footer: str | None = Field(default=None, max_length=2000)
     payments_require_second_person: bool | None = None
+    grace_period_days: int | None = Field(default=None, ge=0, le=365)
+    reactivation_after_years: int | None = Field(default=None, ge=1, le=10)
 
 
 class MembershipYearOut(BaseModel):

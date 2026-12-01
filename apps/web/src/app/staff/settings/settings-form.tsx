@@ -44,6 +44,8 @@ export function SettingsForm({ org }: { org: Organisation }) {
           payment_instructions: text("payment_instructions"),
           invoice_footer: text("invoice_footer"),
           payments_require_second_person: f.get("payments_require_second_person") === "on",
+          grace_period_days: Number(f.get("grace_period_days")),
+          reactivation_after_years: Number(f.get("reactivation_after_years")),
         },
       });
       return true;
@@ -129,6 +131,25 @@ export function SettingsForm({ org }: { org: Organisation }) {
               </span>
             </span>
           </label>
+        </div>
+      </Card>
+      <Card>
+        <CardTitle>Membership standing</CardTitle>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <Field
+            label="Grace period after the year ends (days)"
+            htmlFor="grace_period_days"
+            hint="Members stay in good standing this long after their paid year ends."
+          >
+            <Input id="grace_period_days" name="grace_period_days" type="number" min="0" max="365" defaultValue={org.grace_period_days} />
+          </Field>
+          <Field
+            label="Reactivation fee applies after (years)"
+            htmlFor="reactivation_after_years"
+            hint="Lapsed longer than this: the renewal invoice adds the reactivation fee."
+          >
+            <Input id="reactivation_after_years" name="reactivation_after_years" type="number" min="1" max="10" defaultValue={org.reactivation_after_years} />
+          </Field>
         </div>
       </Card>
       <Button type="submit" disabled={pending}>

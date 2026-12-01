@@ -6,6 +6,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, Response, UploadFile, status
 
+from app.core import csv_import
 from app.core.email import EmailSender, get_email_sender
 from app.core.errors import BusinessRuleError, PermissionDeniedError
 from app.core.pagination import Page, PageParams, get_page_params, paginate
@@ -412,7 +413,7 @@ def receipt_pdf_download(payment_id: uuid.UUID, db: DbSession, _: Reader) -> Res
 
 
 async def _read_upload(file: UploadFile) -> bytes:
-    content = await file.read(reconciliation_service.MAX_FILE_BYTES + 1)
+    content = await file.read(csv_import.MAX_FILE_BYTES + 1)
     if not content:
         raise BusinessRuleError("The file is empty.")
     return content

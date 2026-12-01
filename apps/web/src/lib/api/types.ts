@@ -150,6 +150,8 @@ export interface Organisation {
   payment_instructions: string;
   invoice_footer: string;
   payments_require_second_person: boolean;
+  grace_period_days: number;
+  reactivation_after_years: number;
   updated_at: string;
 }
 
@@ -212,6 +214,8 @@ export interface InvoiceSummary {
   customer_name: string;
   customer_email: string | null;
   customer_reference: string | null;
+  member_id: string | null;
+  organisation_id: string | null;
   currency: string;
   total: string;
   amount_paid: string;
@@ -339,4 +343,124 @@ export interface BillingAttention {
 
 export interface ApprovalPending {
   approval: Approval;
+}
+
+// --- Members ------------------------------------------------------------------
+
+export type MemberStatus =
+  | "active"
+  | "grace"
+  | "expired"
+  | "lapsed"
+  | "never_paid"
+  | "suspended"
+  | "resigned"
+  | "deceased";
+
+export type Lifecycle = "member" | "suspended" | "resigned" | "deceased";
+
+export interface MemberSummary {
+  id: string;
+  full_name: string;
+  iia_global_id: string | null;
+  email: string | null;
+  phone: string | null;
+  employer: string | null;
+  category: { id: string; code: string; name: string } | null;
+  status: MemberStatus;
+  status_label: string;
+  paid_through: string | null;
+}
+
+export interface MembershipPeriod {
+  id: string;
+  year_start: string;
+  year_end: string;
+  label: string;
+  status: "pending" | "paid" | "cancelled";
+  source: "invoice" | "import" | "manual";
+  invoice_id: string | null;
+  invoice_number: string | null;
+  paid_on: string | null;
+  notes: string | null;
+}
+
+export interface Member extends MemberSummary {
+  first_name: string;
+  last_name: string;
+  title: string | null;
+  other_names: string | null;
+  alt_phone: string | null;
+  gender: string | null;
+  date_of_birth: string | null;
+  nationality: string | null;
+  national_id: string | null;
+  address: string | null;
+  district: string | null;
+  organisation: { id: string; name: string } | null;
+  employer_name: string | null;
+  job_title: string | null;
+  sector: string | null;
+  lifecycle: Lifecycle;
+  lifecycle_reason: string | null;
+  first_joined_on: string | null;
+  newsletter_opt_in: boolean;
+  source: string;
+  notes: string | null;
+  created_at: string;
+  periods: MembershipPeriod[];
+  invoices: InvoiceSummary[];
+}
+
+export interface StatusCount {
+  status: MemberStatus;
+  label: string;
+  count: number;
+}
+
+export interface OrganisationRecord {
+  id: string;
+  name: string;
+  tin: string | null;
+  email: string | null;
+  phone: string | null;
+  address: string | null;
+  sector: string | null;
+  contact_name: string | null;
+  notes: string | null;
+  member_count: number;
+}
+
+export interface MemberImportPreview {
+  headers: string[];
+  sample: Record<string, string>[];
+  suggested_mapping: Record<string, string | null>;
+  labels: Record<string, string>;
+  row_count: number;
+}
+
+export interface ImportRowReport {
+  row: number;
+  action: "create" | "update" | "unchanged" | "error";
+  name: string;
+  member_id: string | null;
+  changed: string[];
+  paid_year: string | null;
+  errors: string[];
+  warnings: string[];
+}
+
+export interface MemberImportCheck {
+  summary: { rows: number; create: number; update: number; unchanged: number; error: number; warnings: number };
+  rows: ImportRowReport[];
+}
+
+export interface MemberImportResult {
+  id: string;
+  filename: string;
+  row_count: number;
+  created_count: number;
+  updated_count: number;
+  skipped_count: number;
+  imported_at: string;
 }

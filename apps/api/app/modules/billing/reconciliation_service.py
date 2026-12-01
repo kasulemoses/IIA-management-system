@@ -10,18 +10,16 @@ stored once (re-uploading the same statement is safe), then:
 - else → unmatched, listed for Finance to resolve.
 """
 
-import csv
-import io
 import re
 import uuid
 from dataclasses import dataclass
-from datetime import date, datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import Select, select, update
 from sqlalchemy.orm import Session
 
+from app.core import csv_import
 from app.core.errors import BusinessRuleError, ConflictError, NotFoundError
 from app.core.request_meta import RequestMeta
 from app.modules.audit import service as audit
@@ -41,8 +39,6 @@ from app.modules.billing.money import format_amount, q
 from app.modules.identity.principal import Principal
 from app.modules.settings.service import get_org
 
-MAX_FILE_BYTES = 5 * 1024 * 1024
-MAX_ROWS = 20_000
 FIELDS = ("date", "amount", "reference", "payer_name", "payer_phone", "narration")
 REQUIRED_FIELDS = ("date", "amount")
 
@@ -70,114 +66,9 @@ _HINTS: dict[str, tuple[str, ...]] = {
     "narration": ("narration", "description", "details", "remarks", "message", "particulars"),
 }
 
-_DATE_FORMATS = (
-    "%Y-%m-%d",
-    "%Y-%m-%d %H:%M:%S",
-    "%Y-%m-%d %H:%M",
-    "%Y-%m-%dT%H:%M:%S",
-    "%d/%m/%Y",
-    "%d/%m/%Y %H:%M:%S",
-    "%d/%m/%Y %H:%M",
-    "%d-%m-%Y",
-    "%d-%m-%Y %H:%M:%S",
-    "%d-%b-%Y",
-    "%d %b %Y",
-    "%d-%b-%y",
-    "%d.%m.%Y",
-)
 
-
-def _decode(content: bytes) -> str:
-    if len(content) > MAX_FILE_BYTES:
-        raise BusinessRuleError("The file is larger than 5 MB. Split the statement and try again.")
-    for encoding in ("utf-8-sig", "cp1252", "latin-1"):
-        try:
-            return content.decode(encoding)
-        except UnicodeDecodeError:
-            continue
-    raise BusinessRuleError("The file could not be read as text. Save it as CSV and try again.")
-
-
-def _read(content: bytes) -> tuple[list[str], list[dict[str, str]]]:
-    text = _decode(content)
-    try:
-        dialect = csv.Sniffer().sniff(text[:4096], delimiters=",;\t")
-    except csv.Error:
-        dialect = csv.excel
-    reader = csv.DictReader(io.StringIO(text), dialect=dialect)
-    headers = [h.strip() for h in (reader.fieldnames or []) if h and h.strip()]
-    if not headers:
-        raise BusinessRuleError("The file has no header row.")
-    rows = []
-    for i, row in enumerate(reader):
-        if i >= MAX_ROWS:
-            raise BusinessRuleError(
-                f"The file has more than {MAX_ROWS:,} rows. Split it and try again."
-            )
-        rows.append({(k or "").strip(): (v or "").strip() for k, v in row.items() if k})
-    return headers, rows
-
-
-def suggest_mapping(headers: list[str]) -> dict[str, str | None]:
-    lowered = {h: h.lower() for h in headers}
-    used: set[str] = set()
-    mapping: dict[str, str | None] = {}
-    for field in FIELDS:
-        choice = None
-        for hint in _HINTS[field]:
-            for header, low in lowered.items():
-                if header not in used and hint in low:
-                    choice = header
-                    break
-            if choice:
-                break
-        if choice:
-            used.add(choice)
-        mapping[field] = choice
-    return mapping
-
-
-@dataclass(frozen=True)
-class Preview:
-    headers: list[str]
-    sample: list[dict[str, str]]
-    suggested_mapping: dict[str, str | None]
-    row_count: int
-
-
-def preview(content: bytes) -> Preview:
-    headers, rows = _read(content)
-    return Preview(
-        headers=headers,
-        sample=rows[:5],
-        suggested_mapping=suggest_mapping(headers),
-        row_count=len(rows),
-    )
-
-
-def parse_amount(raw: str) -> Decimal | None:
-    cleaned = re.sub(r"[^\d.,\-()]", "", raw or "")
-    if not cleaned:
-        return None
-    negative = cleaned.startswith("-") or (cleaned.startswith("(") and cleaned.endswith(")"))
-    cleaned = cleaned.strip("-()").replace(",", "")
-    try:
-        value = Decimal(cleaned)
-    except InvalidOperation:
-        return None
-    return -value if negative else value
-
-
-def parse_date(raw: str) -> date | None:
-    value = (raw or "").strip()
-    if not value:
-        return None
-    for fmt in _DATE_FORMATS:
-        try:
-            return datetime.strptime(value, fmt).date()
-        except ValueError:
-            continue
-    return None
+def preview(content: bytes) -> csv_import.Preview:
+    return csv_import.preview(content, FIELDS, _HINTS)
 
 
 _INVOICE_NO = re.compile(r"\b([A-Z]{2,10}-\d{4}-\d{3,})\b", re.IGNORECASE)
@@ -190,19 +81,6 @@ def _find_invoice_number(*texts: str | None) -> str | None:
     return None
 
 
-def _validate_mapping(headers: list[str], mapping: dict[str, Any]) -> dict[str, str | None]:
-    clean: dict[str, str | None] = {}
-    for field in FIELDS:
-        column = mapping.get(field) or None
-        if column is not None and column not in headers:
-            raise BusinessRuleError(f"Column {column!r} (for {field}) is not in the file.")
-        clean[field] = column
-    missing = [f for f in REQUIRED_FIELDS if not clean[f]]
-    if missing:
-        raise BusinessRuleError("Choose the column for: " + ", ".join(missing))
-    return clean
-
-
 def import_statement(
     db: Session,
     *,
@@ -213,8 +91,8 @@ def import_statement(
     mapping: dict[str, Any],
     meta: RequestMeta,
 ) -> StatementImport:
-    headers, rows = _read(content)
-    columns = _validate_mapping(headers, mapping)
+    headers, rows = csv_import.read_csv(content)
+    columns = csv_import.validate_mapping(headers, mapping, FIELDS, REQUIRED_FIELDS)
     batch = StatementImport(
         source=source,
         filename=filename[:255],
@@ -233,8 +111,8 @@ def import_statement(
             name = columns[field]
             return (_row.get(name) or None) if name else None
 
-        amount = parse_amount(col("amount") or "")
-        tx_date = parse_date(col("date") or "")
+        amount = csv_import.parse_amount(col("amount") or "")
+        tx_date = csv_import.parse_date(col("date") or "")
         reference = col("reference")
         line = StatementLine(
             import_id=batch.id,

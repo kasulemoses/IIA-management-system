@@ -14,6 +14,7 @@ from app.modules.audit.router import router as audit_router
 from app.modules.billing.router import router as billing_router
 from app.modules.health.router import router as health_router
 from app.modules.identity.router import router as auth_router
+from app.modules.membership.router import router as membership_router
 from app.modules.settings.router import router as settings_router
 from app.modules.staff.router import router as staff_router
 
@@ -64,6 +65,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         audit_router,
         settings_router,
         billing_router,
+        membership_router,
     ):
         api.include_router(router)
     app.include_router(api)

@@ -46,6 +46,8 @@ def _summary_fields(invoice: Invoice) -> dict[str, object]:
         "customer_name": invoice.customer_name,
         "customer_email": invoice.customer_email,
         "customer_reference": invoice.customer_reference,
+        "member_id": invoice.member_id,
+        "organisation_id": invoice.organisation_id,
         "currency": invoice.currency,
         "total": invoice.total,
         "amount_paid": invoice.amount_paid,

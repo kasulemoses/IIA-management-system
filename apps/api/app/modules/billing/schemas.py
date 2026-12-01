@@ -153,6 +153,8 @@ class InvoiceSummary(BaseModel):
     customer_name: str
     customer_email: str | None
     customer_reference: str | None
+    member_id: uuid.UUID | None = None
+    organisation_id: uuid.UUID | None = None
     currency: str
     total: Decimal
     amount_paid: Decimal

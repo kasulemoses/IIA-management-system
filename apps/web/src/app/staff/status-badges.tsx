@@ -72,3 +72,18 @@ export function PaymentStatusBadge({ status }: { status: keyof typeof paymentTon
     </Badge>
   );
 }
+
+const memberTones = {
+  active: "success",
+  grace: "warning",
+  expired: "danger",
+  lapsed: "danger",
+  never_paid: "neutral",
+  suspended: "warning",
+  resigned: "neutral",
+  deceased: "neutral",
+} as const;
+
+export function MemberStatusBadge({ status, label }: { status: keyof typeof memberTones; label: string }) {
+  return <Badge tone={memberTones[status]}>{label}</Badge>;
+}

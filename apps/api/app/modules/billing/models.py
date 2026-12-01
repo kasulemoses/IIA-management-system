@@ -131,7 +131,7 @@ class Invoice(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(20), default=InvoiceStatus.DRAFT, index=True)
     currency: Mapped[str] = mapped_column(String(3), default="UGX")
 
-    # Who is billed (snapshot). Links to member/organisation records come in Phase 3.
+    # Who is billed: a snapshot, plus optional links to the member / organisation record.
     customer_name: Mapped[str] = mapped_column(String(200))
     customer_email: Mapped[str | None] = mapped_column(String(254))
     customer_phone: Mapped[str | None] = mapped_column(String(50))
@@ -139,6 +139,10 @@ class Invoice(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     customer_tin: Mapped[str | None] = mapped_column(String(30))
     # Free-text reference the payer may quote, e.g. membership number.
     customer_reference: Mapped[str | None] = mapped_column(String(100))
+    member_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("members.id"), index=True)
+    organisation_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("organisations.id"), index=True
+    )
 
     issue_date: Mapped[date | None] = mapped_column(Date)
     due_date: Mapped[date | None] = mapped_column(Date)

@@ -22,6 +22,7 @@ from app.core.request_meta import RequestMeta
 from app.modules.approvals import service as approvals
 from app.modules.approvals.models import ApprovalRequest
 from app.modules.audit import service as audit
+from app.modules.billing import hooks
 from app.modules.billing.models import (
     CatalogItem,
     Invoice,
@@ -280,15 +281,19 @@ def issue(
     return invoice
 
 
-def refresh_status(invoice: Invoice) -> None:
+def refresh_status(db: Session, invoice: Invoice) -> None:
+    """Recompute issued/part-paid/paid from the amount paid, and tell listeners if it changed."""
     if invoice.status in (InvoiceStatus.DRAFT, InvoiceStatus.VOID):
         return
+    before = invoice.status
     if invoice.amount_paid >= invoice.total:
         invoice.status = InvoiceStatus.PAID
     elif invoice.amount_paid > 0:
         invoice.status = InvoiceStatus.PARTIALLY_PAID
     else:
         invoice.status = InvoiceStatus.ISSUED
+    if invoice.status != before:
+        hooks.notify(db, invoice)
 
 
 # --- Void (maker-checker) --------------------------------------------------------
@@ -356,6 +361,7 @@ def _execute_void(
     invoice.voided_at = utcnow()
     invoice.voided_by_id = decider.user.id
     invoice.void_reason = request.payload["reason"]
+    hooks.notify(db, invoice)
     audit.record(
         db,
         action="billing.invoice_voided",

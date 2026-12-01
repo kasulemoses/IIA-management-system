@@ -92,3 +92,11 @@ The web app proxies `/api/v1/*` to the API (`API_URL` in `apps/web/.env.local`),
 - **Payments:** a recorded payment can be split across several invoices. It counts only once Finance confirms it, and confirming issues a numbered receipt (PDF emailed). Optionally, the person confirming must differ from the one who recorded it. Money not allocated stays as credit to apply later. Reversals need approval. A transaction ID can't be recorded twice.
 - **Statements:** import MTN, Airtel or bank CSVs. Column suggestions are automatic. Re-imports skip transactions already seen. Known transaction IDs match automatically, and invoice numbers quoted in the narration are suggested.
 - **Membership year:** configurable start month (June by default, so June–May).
+
+## Members (Phase 3)
+
+- **Members and organisations** are separate from staff logins. The IIA Global member ID is entered by staff and never generated here.
+- **Membership periods:** one per membership year (June–May). A period is paid by its invoice (automatically once Finance confirms payment), by import, or by an approved manual record for years paid outside the system.
+- **Standing is derived, never stored:** `paid_through` plus today's date plus settings give Active, Grace, Not in good standing, or Lapsed (more than N years, so the reactivation fee applies). Suspended, Resigned and Deceased are set by staff.
+- **Bill membership year:** creates the invoice for the year due, with the joining fee for first-time members and the reactivation fee when lapsed, optionally billed to the employer. Paying it makes the member Active; a reversal or void undoes it.
+- **Import:** a CSV with column matching, a dry-run report, then commit. Members are matched by IIA Global ID, then email, so re-importing updates them. "Paid until" accepts a date or a year label such as `2025/26`.

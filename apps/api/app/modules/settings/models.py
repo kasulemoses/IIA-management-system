@@ -39,6 +39,10 @@ class OrganisationSettings(Base):
     payments_require_second_person: Mapped[bool] = mapped_column(
         Boolean, default=True, server_default="true"
     )
+    # Days after a membership year ends during which a member stays in good standing.
+    grace_period_days: Mapped[int] = mapped_column(Integer, default=30, server_default="30")
+    # Lapsed for longer than this: the member pays the reactivation fee (questionnaire 5.7).
+    reactivation_after_years: Mapped[int] = mapped_column(Integer, default=2, server_default="2")
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
