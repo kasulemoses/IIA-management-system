@@ -602,8 +602,10 @@ export function ApplicationWizard() {
                   ))}
                 </fieldset>
                 <p className="text-sm text-fg-muted">
-                  After you submit, we email an invoice for the application fee. You can&apos;t change your answers
-                  while we review them, unless we send the application back to you.
+                  {app.invoice
+                    ? "You have already been invoiced for the application fee, so no new invoice is sent."
+                    : "After you submit, we email an invoice for the application fee."}{" "}
+                  You can&apos;t change your answers while we review them, unless we send the application back to you.
                 </p>
                 <div className="flex gap-3">
                   <Button variant="ghost" onClick={() => goToStep(3)} disabled={pending}>
