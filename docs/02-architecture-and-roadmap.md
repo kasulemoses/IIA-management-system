@@ -109,7 +109,7 @@ Key decisions:
 **Option A (all on Vercel)** is possible: FastAPI runs as a Python serverless function. It has limits: cold starts, execution time limits, no always-on worker, and minute-level cron requires the Pro plan.
 **Option B** runs the API as an always-on container next to a background worker. It suits the scheduled reminders, outbox and statement imports this system needs.
 
-**Recommendation:** write the API so it runs in both (Dockerfile plus a Vercel entrypoint), develop against Docker locally, and pick the host before Phase 2. Serving the API under the same site (`/api` via Next.js rewrites, or `api.<domain>`) keeps session cookies first-party.
+**Decision (Dec 2026):** the API and Postgres run on **Railway** (Dockerfile, pre-deploy migrations); the web app on Vercel. See [03-deployment.md](03-deployment.md). Serving the API under the same site (`/api` via Next.js rewrites, or `api.<domain>`) keeps session cookies first-party.
 
 ## 6. Delivery roadmap
 

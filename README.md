@@ -4,6 +4,7 @@ Membership, billing, events, check-in and CPD for the Institute of Internal Audi
 
 - **Requirements:** [docs/01-requirements-analysis.md](docs/01-requirements-analysis.md)
 - **Architecture & roadmap:** [docs/02-architecture-and-roadmap.md](docs/02-architecture-and-roadmap.md)
+- **Deployment (Railway + Vercel):** [docs/03-deployment.md](docs/03-deployment.md)
 
 ## Stack
 
@@ -11,7 +12,7 @@ Membership, billing, events, check-in and CPD for the Institute of Internal Audi
 |---|---|
 | `apps/api` | Python · FastAPI · SQLAlchemy 2 · Pydantic v2 · Alembic · PostgreSQL |
 | `apps/web` | Next.js (App Router) · TypeScript · Tailwind CSS |
-| Hosting | Vercel (web) · Neon (Postgres) · API host TBD (see roadmap §5) |
+| Hosting | Railway (API + Postgres) · Vercel (web) |
 
 ## Prerequisites
 

@@ -63,3 +63,43 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  api-image:
+    name: API image (build, migrate, start)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: iia
+          POSTGRES_PASSWORD: iia
+          POSTGRES_DB: iia_prod_check
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U iia -d iia_prod_check"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build image (as Railway does, from apps/api)
+        run: docker build -t iia-api apps/api
+      - name: Run migrations (Railway pre-deploy command)
+        run: >
+          docker run --rm --network host
+          -e ENVIRONMENT=production
+          -e SECRET_KEY=ci-only-secret-key-that-is-long-enough-123456
+          -e DATABASE_URL=postgresql://iia:iia@localhost:5432/iia_prod_check
+          iia-api alembic upgrade head
+      - name: Start and check health
+        run: |
+          docker run -d --name api --network host \
+            -e PORT=8080 \
+            -e ENVIRONMENT=production \
+            -e SECRET_KEY=ci-only-secret-key-that-is-long-enough-123456 \
+            -e DATABASE_URL=postgresql://iia:iia@localhost:5432/iia_prod_check \
+            iia-api
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:8080/api/v1/health/ready && exit 0
+            sleep 1
+          done
+          docker logs api
+          exit 1
