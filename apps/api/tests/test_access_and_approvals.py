@@ -302,3 +302,14 @@ def test_delegation_summary_uses_kampala_time(sign_in: SignIn, make_staff: MakeS
     events = admin.get("/api/v1/audit-events", params={"action": "access.role_granted"}).json()
     summary = events["items"][0]["summary"]
     assert summary.endswith("until 07 Dec 2099 17:00 EAT"), summary
+
+
+def test_approvers_lists_people_who_can_decide(sign_in: SignIn, make_staff: MakeStaff) -> None:
+    admin = make_staff(SystemRole.SYSTEM_ADMIN, name="Ada Admin")
+    make_staff(SystemRole.MEMBERSHIP_OFFICER, name="Mo Member")
+    make_staff(SystemRole.MANAGEMENT, name="Pending Person", password=None)  # invite not accepted
+    client = sign_in(admin)
+    body = client.get("/api/v1/access/approvers").json()
+    assert body == {"count": 1, "names": ["Ada Admin"]}
+    make_staff(SystemRole.MANAGEMENT, name="Bea Board")
+    assert client.get("/api/v1/access/approvers").json()["count"] == 2

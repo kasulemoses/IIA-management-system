@@ -66,6 +66,7 @@ export function PaymentForm({ invoices, preselected }: { invoices: InvoiceSummar
             .map((a) => ({ invoice_id: a.invoiceId, amount: a.amount })),
         },
       });
+      window.scrollTo(0, 0);
       router.push(`/staff/billing/payments/${payment.id}`);
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {

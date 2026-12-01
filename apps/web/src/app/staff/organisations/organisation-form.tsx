@@ -31,7 +31,10 @@ export function OrganisationForm({ organisation }: { organisation?: Organisation
         json: body,
       }),
     );
-    if (result && !organisation) router.push(`/staff/organisations/${result.id}`);
+    if (result && !organisation) {
+      window.scrollTo(0, 0);
+      router.push(`/staff/organisations/${result.id}`);
+    }
     if (result && organisation) setSaved(true);
   }
 

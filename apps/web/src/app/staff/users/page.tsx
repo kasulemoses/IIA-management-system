@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { EmptyState, NoAccess, PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
+import { RowLink } from "@/components/ui/row-link";
 import { Table, Td, Th } from "@/components/ui/table";
 import { serverFetch } from "@/lib/api/server";
 import type { Page, StaffUser } from "@/lib/api/types";
@@ -36,7 +38,12 @@ async function StaffUsersPageContent(props: PageProps<"/staff/users">) {
   if (q) qs.set("q", q);
   if (status === "active") qs.set("is_active", "true");
   if (status === "deactivated") qs.set("is_active", "false");
-  const data = await serverFetch<Page<StaffUser>>(`/staff/users?${qs.toString()}`);
+  const [data, approvers] = await Promise.all([
+    serverFetch<Page<StaffUser>>(`/staff/users?${qs.toString()}`),
+    can(me, "access.roles.read")
+      ? serverFetch<{ count: number; names: string[] }>("/access/approvers")
+      : null,
+  ]);
 
   return (
     <>
@@ -51,6 +58,15 @@ async function StaffUsersPageContent(props: PageProps<"/staff/users">) {
           )
         }
       />
+
+      {approvers && approvers.count < 2 && (
+        <Alert tone="warning" className="mb-4" title="Only one person can approve requests">
+          {approvers.count === 0 ? "Nobody" : approvers.names.join(", ")} can approve requests. Nobody may
+          approve their own, so Finance officer, Management and administrator roles, price changes and invoice
+          voids stay stuck until a second person can approve. Ask your system administrator to add a second
+          administrator with the setup command (see the deployment guide).
+        </Alert>
+      )}
 
       <form className="mb-4 flex flex-wrap gap-2" role="search">
         <div className="w-full sm:w-72">
@@ -83,7 +99,7 @@ async function StaffUsersPageContent(props: PageProps<"/staff/users">) {
           </thead>
           <tbody>
             {data.items.map((u) => (
-              <tr key={u.id} className="hover:bg-surface-muted/60">
+              <RowLink key={u.id} href={`/staff/users/${u.id}`}>
                 <Td>
                   <Link href={`/staff/users/${u.id}`} className="font-medium text-brand-800 hover:underline">
                     {u.full_name}
@@ -104,7 +120,7 @@ async function StaffUsersPageContent(props: PageProps<"/staff/users">) {
                 </Td>
                 <Td>{u.mfa_enabled ? <Badge tone="success">On</Badge> : <Badge>Off</Badge>}</Td>
                 <Td className="whitespace-nowrap text-fg-muted">{formatDateTime(u.last_login_at)}</Td>
-              </tr>
+              </RowLink>
             ))}
           </tbody>
         </Table>

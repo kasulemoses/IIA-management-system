@@ -92,6 +92,8 @@ python -m app.cli create-admin --email admin@your-domain --name "Full Name"
 
 Set `WEB_BASE_URL` first, so the link points at the web app rather than `localhost`. The command prints a one-time link to set the password (valid 72 hours). Lost the link, or it expired? Run `python -m app.cli invite-link --email admin@your-domain` for a new one. Open it, set the password, then enrol in two-step verification. Invite all other staff from **Staff & roles**.
 
+**Create a second administrator the same way** (run `create-admin` again with another person's email). Approvals follow the two-person rule: nobody can approve their own request. Finance officer, Management and administrator roles, price changes and invoice voids all need approval, so with only one administrator they can never be granted or done. Staff & roles shows a warning while fewer than two people can approve.
+
 ## Before go-live: clear the test data
 
 Production was tested end to end with records named **TEST** (a member, an invoice, a payment, an event, a booking, a notice and a support request). Invoice, receipt, booking and support numbers can't be reused and the activity log can't be edited, so start real use from an empty database:
@@ -123,4 +125,5 @@ Production was tested end to end with records named **TEST** (a member, an invoi
 - [ ] Organisation settings filled in (TIN, address, payment instructions, and the email that receives member profile changes and support requests)
 - [ ] Joining fee confirmed with IIA Uganda (50,000 or 500,000)
 - [ ] Railway Postgres backups enabled
+- [ ] At least two people can approve requests (no warning on Staff & roles)
 - [ ] Test data cleared (see "Before go-live: clear the test data")

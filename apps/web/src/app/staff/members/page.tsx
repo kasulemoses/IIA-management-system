@@ -6,6 +6,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { EmptyState, NoAccess, PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
+import { RowLink } from "@/components/ui/row-link";
 import { Table, Td, Th } from "@/components/ui/table";
 import { serverFetch } from "@/lib/api/server";
 import type { MemberSummary, Page, StatusCount } from "@/lib/api/types";
@@ -130,7 +131,7 @@ async function MembersContent(props: PageProps<"/staff/members">) {
           </thead>
           <tbody>
             {data.items.map((m) => (
-              <tr key={m.id} className="hover:bg-surface-muted/60">
+              <RowLink key={m.id} href={`/staff/members/${m.id}`}>
                 <Td>
                   <Link href={`/staff/members/${m.id}`} className="font-medium text-brand-800 hover:underline">
                     {m.full_name}
@@ -144,7 +145,7 @@ async function MembersContent(props: PageProps<"/staff/members">) {
                   <MemberStatusBadge status={m.status} label={m.status_label} />
                 </Td>
                 <Td className="whitespace-nowrap text-fg-muted">{formatDate(m.paid_through)}</Td>
-              </tr>
+              </RowLink>
             ))}
           </tbody>
         </Table>

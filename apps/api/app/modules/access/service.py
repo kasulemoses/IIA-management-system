@@ -10,13 +10,13 @@ from sqlalchemy.orm import Session
 
 from app.core.clock import format_local, utcnow
 from app.core.errors import BusinessRuleError, ConflictError, NotFoundError, PermissionDeniedError
-from app.core.permissions import SYSTEM_ROLE_PERMISSIONS, SystemRole
+from app.core.permissions import SYSTEM_ROLE_PERMISSIONS, Permission, SystemRole
 from app.core.request_meta import RequestMeta
 from app.modules.access.models import Role, RoleGrant
 from app.modules.approvals import service as approvals
 from app.modules.approvals.models import ApprovalRequest
 from app.modules.audit import service as audit
-from app.modules.identity.models import User
+from app.modules.identity.models import User, UserType
 from app.modules.identity.principal import Principal
 
 GRANT_ROLE_ACTION = "access.grant_role"
@@ -383,3 +383,26 @@ def bootstrap_grant(db: Session, *, user: User, role_key: SystemRole) -> RoleGra
         changes={"role": role.key},
     )
     return grant
+
+
+def approvers(db: Session, at: datetime | None = None) -> list[User]:
+    """Active staff who have set a password and can currently decide approval requests.
+
+    Maker-checker needs at least two of them: nobody may approve their own request.
+    """
+    at = at or utcnow()
+    holders = db.scalars(
+        select(User)
+        .join(RoleGrant, RoleGrant.user_id == User.id)
+        .where(
+            User.user_type == UserType.STAFF,
+            User.is_active.is_(True),
+            User.password_hash.is_not(None),
+            grant_is_current(at),
+        )
+        .distinct()
+        .order_by(User.full_name)
+    )
+    return [
+        u for u in holders if Permission.APPROVALS_DECIDE in effective_permissions(db, u.id, at)
+    ]

@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { buttonClasses } from "@/components/ui/button";
 import { EmptyState, NoAccess, PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
+import { RowLink } from "@/components/ui/row-link";
 import { Table, Td, Th } from "@/components/ui/table";
 import { serverFetch } from "@/lib/api/server";
 import type { EventSummary, Page } from "@/lib/api/types";
@@ -75,7 +76,7 @@ async function EventsContent(props: PageProps<"/staff/events">) {
           </thead>
           <tbody>
             {data.items.map((e) => (
-              <tr key={e.id} className="hover:bg-surface-muted/60">
+              <RowLink key={e.id} href={`/staff/events/${e.id}`}>
                 <Td>
                   <Link href={`/staff/events/${e.id}`} className="font-medium text-brand-800 hover:underline">
                     {e.title}
@@ -92,7 +93,7 @@ async function EventsContent(props: PageProps<"/staff/events">) {
                 </Td>
                 <Td className="text-right">{e.stats?.confirmed ?? 0}</Td>
                 <Td className="whitespace-nowrap text-right">{formatMoney(e.stats?.expected_income ?? 0)}</Td>
-              </tr>
+              </RowLink>
             ))}
           </tbody>
         </Table>

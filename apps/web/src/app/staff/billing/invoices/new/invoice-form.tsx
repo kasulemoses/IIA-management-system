@@ -68,6 +68,7 @@ export function InvoiceForm({ items }: { items: CatalogItem[] }) {
           }),
         },
       });
+      window.scrollTo(0, 0);
       router.push(`/staff/billing/invoices/${invoice.id}`);
     } catch (err) {
       setError(errorMessage(err));

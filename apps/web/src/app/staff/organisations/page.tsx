@@ -6,6 +6,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { EmptyState, NoAccess, PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
+import { RowLink } from "@/components/ui/row-link";
 import { Table, Td, Th } from "@/components/ui/table";
 import { serverFetch } from "@/lib/api/server";
 import type { OrganisationRecord, Page } from "@/lib/api/types";
@@ -56,7 +57,7 @@ async function OrganisationsContent(props: PageProps<"/staff/organisations">) {
               </thead>
               <tbody>
                 {data.items.map((o) => (
-                  <tr key={o.id} className="hover:bg-surface-muted/60">
+                  <RowLink key={o.id} href={`/staff/organisations/${o.id}`}>
                     <Td>
                       <Link href={`/staff/organisations/${o.id}`} className="font-medium text-brand-800 hover:underline">
                         {o.name}
@@ -67,7 +68,7 @@ async function OrganisationsContent(props: PageProps<"/staff/organisations">) {
                       {[o.contact_name, o.email, o.phone].filter(Boolean).join(" · ") || "—"}
                     </Td>
                     <Td className="text-right">{o.member_count}</Td>
-                  </tr>
+                  </RowLink>
                 ))}
               </tbody>
             </Table>

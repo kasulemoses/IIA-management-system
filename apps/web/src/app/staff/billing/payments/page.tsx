@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
 import { EmptyState, NoAccess, PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
+import { RowLink } from "@/components/ui/row-link";
 import { Table, Td, Th } from "@/components/ui/table";
 import { serverFetch } from "@/lib/api/server";
 import type { Page, Payment } from "@/lib/api/types";
@@ -86,7 +87,7 @@ async function PaymentsContent(props: PageProps<"/staff/billing/payments">) {
           </thead>
           <tbody>
             {data.items.map((p) => (
-              <tr key={p.id} className="hover:bg-surface-muted/60">
+              <RowLink key={p.id} href={`/staff/billing/payments/${p.id}`}>
                 <Td className="whitespace-nowrap">
                   <Link href={`/staff/billing/payments/${p.id}`} className="font-medium text-brand-800 hover:underline">
                     {formatDate(p.received_on)}
@@ -110,7 +111,7 @@ async function PaymentsContent(props: PageProps<"/staff/billing/payments">) {
                   {p.statement_verified && <p className="mt-1 text-xs text-success-700">✓ On statement</p>}
                 </Td>
                 <Td className="whitespace-nowrap text-right">{formatMoney(p.amount, p.currency)}</Td>
-              </tr>
+              </RowLink>
             ))}
           </tbody>
         </Table>

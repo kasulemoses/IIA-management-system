@@ -63,3 +63,8 @@ class GrantCreate(BaseModel):
 
 class GrantRevoke(BaseModel):
     reason: str | None = Field(default=None, max_length=1000)
+
+
+class ApproversOut(BaseModel):
+    count: int
+    names: list[str]

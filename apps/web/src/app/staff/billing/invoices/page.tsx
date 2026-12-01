@@ -6,6 +6,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { EmptyState, NoAccess, PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
+import { RowLink } from "@/components/ui/row-link";
 import { Table, Td, Th } from "@/components/ui/table";
 import { serverFetch } from "@/lib/api/server";
 import type { InvoiceSummary, Page } from "@/lib/api/types";
@@ -92,7 +93,7 @@ async function InvoicesContent(props: PageProps<"/staff/billing/invoices">) {
           </thead>
           <tbody>
             {data.items.map((inv) => (
-              <tr key={inv.id} className="hover:bg-surface-muted/60">
+              <RowLink key={inv.id} href={`/staff/billing/invoices/${inv.id}`}>
                 <Td>
                   <Link href={`/staff/billing/invoices/${inv.id}`} className="font-mono text-sm font-medium text-brand-800 hover:underline">
                     {inv.number ?? "Draft"}
@@ -110,7 +111,7 @@ async function InvoicesContent(props: PageProps<"/staff/billing/invoices">) {
                   {inv.status === "void" ? "—" : formatMoney(inv.balance, inv.currency)}
                 </Td>
                 <Td className="whitespace-nowrap text-fg-muted">{formatDate(inv.due_date)}</Td>
-              </tr>
+              </RowLink>
             ))}
           </tbody>
         </Table>

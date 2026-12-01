@@ -10,7 +10,7 @@ from app.core.request_meta import RequestMeta, get_request_meta
 from app.modules.access import service
 from app.modules.access.models import Role
 from app.modules.access.presenters import present_grants
-from app.modules.access.schemas import GrantOut, GrantRevoke, PermissionOut, RoleOut
+from app.modules.access.schemas import ApproversOut, GrantOut, GrantRevoke, PermissionOut, RoleOut
 from app.modules.identity.deps import DbSession, require
 from app.modules.identity.principal import Principal
 
@@ -36,6 +36,13 @@ def _role_out(role: Role) -> RoleOut:
 @router.get("/permissions", response_model=list[PermissionOut])
 def list_permissions(_: RoleReader) -> list[PermissionOut]:
     return [PermissionOut(key=p.value, description=PERMISSION_DESCRIPTIONS[p]) for p in Permission]
+
+
+@router.get("/approvers", response_model=ApproversOut)
+def list_approvers(db: DbSession, _: RoleReader) -> ApproversOut:
+    """Who can approve requests. Fewer than two means approvals can get stuck."""
+    people = service.approvers(db)
+    return ApproversOut(count=len(people), names=[u.full_name for u in people])
 
 
 @router.get("/roles", response_model=list[RoleOut])
