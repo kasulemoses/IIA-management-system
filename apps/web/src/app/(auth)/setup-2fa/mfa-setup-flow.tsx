@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { Alert } from "@/components/ui/alert";
@@ -11,10 +11,9 @@ import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { MfaSetup } from "@/lib/api/types";
 import { errorMessage } from "@/lib/errors";
-import { safeNext } from "@/lib/navigation";
+import { goTo, safeNext } from "@/lib/navigation";
 
 export function MfaSetupFlow() {
-  const router = useRouter();
   const next = safeNext(useSearchParams().get("next"));
   const [setup, setSetup] = useState<MfaSetup | null>(null);
   const [codes, setCodes] = useState<string[] | null>(null);
@@ -30,10 +29,16 @@ export function MfaSetupFlow() {
     apiFetch<MfaSetup>("/auth/mfa/setup", { method: "POST" })
       .then(setSetup)
       .catch((err: unknown) => {
-        if (err instanceof ApiError && err.status === 401) router.replace("/login");
+        // Signed in but today's code not entered yet: go to the code step.
+        if (err instanceof ApiError && err.status === 401 && err.message.startsWith("Enter your verification code"))
+          goTo(`/login/verify?next=${encodeURIComponent(next)}`);
+        // Not signed in: start again.
+        else if (err instanceof ApiError && err.status === 401) goTo("/login");
+        // Already set up, e.g. after a refresh or using the back button: carry on.
+        else if (err instanceof ApiError && err.status === 422) goTo(next);
         else setError(errorMessage(err));
       });
-  }, [router]);
+  }, [next]);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -80,10 +85,7 @@ export function MfaSetupFlow() {
         <Button
           className="w-full"
           disabled={!saved}
-          onClick={() => {
-            router.push(next);
-            router.refresh();
-          }}
+          onClick={() => goTo(next)}
         >
           Continue
         </Button>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { Alert } from "@/components/ui/alert";
@@ -11,10 +11,9 @@ import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { Me } from "@/lib/api/types";
 import { errorMessage } from "@/lib/errors";
-import { safeNext } from "@/lib/navigation";
+import { goTo, safeNext } from "@/lib/navigation";
 
 export function VerifyForm() {
-  const router = useRouter();
   const next = safeNext(useSearchParams().get("next"));
   const [useRecovery, setUseRecovery] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -27,16 +26,11 @@ export function VerifyForm() {
     setError(null);
     try {
       const me = await apiFetch<Me>("/auth/mfa/verify", { method: "POST", json: { code } });
-      if (me.recovery_codes_left <= 3) {
-        router.push(`/staff/account?recovery_low=1`);
-      } else {
-        router.push(next);
-      }
-      router.refresh();
+      goTo(me.recovery_codes_left <= 3 ? "/staff/account?recovery_low=1" : next);
     } catch (err) {
       // A locked account ends the session: go back to the start.
       if (err instanceof ApiError && err.status === 401 && err.message === "Please sign in.") {
-        router.push("/login");
+        goTo("/login");
         return;
       }
       setError(errorMessage(err));

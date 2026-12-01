@@ -1,13 +1,12 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api/client";
+import { goTo } from "@/lib/navigation";
 
 export function SignOutButton({ className }: { className?: string }) {
-  const router = useRouter();
   const [pending, setPending] = useState(false);
   return (
     <Button
@@ -18,8 +17,7 @@ export function SignOutButton({ className }: { className?: string }) {
       onClick={async () => {
         setPending(true);
         await apiFetch("/auth/logout", { method: "POST" }).catch(() => undefined);
-        router.push("/login");
-        router.refresh();
+        goTo("/login");
       }}
     >
       Sign out

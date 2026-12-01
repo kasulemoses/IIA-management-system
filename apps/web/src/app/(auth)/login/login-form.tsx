@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { Alert } from "@/components/ui/alert";
@@ -10,10 +10,9 @@ import { Field, Input } from "@/components/ui/field";
 import { apiFetch } from "@/lib/api/client";
 import type { Me } from "@/lib/api/types";
 import { errorMessage } from "@/lib/errors";
-import { safeNext } from "@/lib/navigation";
+import { goTo, safeNext } from "@/lib/navigation";
 
 export function LoginForm() {
-  const router = useRouter();
   const params = useSearchParams();
   const next = safeNext(params.get("next"));
   const [error, setError] = useState<string | null>(null);
@@ -30,10 +29,9 @@ export function LoginForm() {
         json: { email: form.get("email"), password: form.get("password") },
       });
       const qs = `?next=${encodeURIComponent(next)}`;
-      if (me.session_state === "mfa_required") router.push(`/login/verify${qs}`);
-      else if (me.session_state === "mfa_setup_required") router.push(`/setup-2fa${qs}`);
-      else router.push(next);
-      router.refresh();
+      if (me.session_state === "mfa_required") goTo(`/login/verify${qs}`);
+      else if (me.session_state === "mfa_setup_required") goTo(`/setup-2fa${qs}`);
+      else goTo(next);
     } catch (err) {
       setError(errorMessage(err));
       setPending(false);
