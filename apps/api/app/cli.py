@@ -1,6 +1,7 @@
 """Operational commands.
 
     python -m app.cli create-admin --email admin@example.org --name "Full Name"
+    python -m app.cli invite-link --email admin@example.org
 
 Creates the first system administrator (who also gets the Management role) and
 prints a one-time link to set a password. Use it once per environment; after
@@ -58,15 +59,52 @@ def create_admin(
     return emails.invitation_link(settings, token)
 
 
+def new_invite_link(db: Session, *, email: str, settings: Settings) -> str:
+    """Issue a fresh set-password link for a staff member who hasn't set one yet.
+
+    Any earlier link for that person stops working.
+    """
+    user = db.scalar(select(User).where(User.email == email))
+    if user is None or not user.is_staff:
+        raise SetupError(f"No staff account for {email}.")
+    if user.has_password:
+        raise SetupError(
+            f"{email} has already set a password. Use 'Forgot your password?' on the sign-in page."
+        )
+    token = issue_token(
+        db,
+        user=user,
+        purpose=TokenPurpose.INVITE,
+        ttl=timedelta(hours=settings.invite_token_hours),
+    )
+    audit.record(
+        db,
+        action="staff.invitation_resent",
+        summary=f"New set-password link issued for {user.full_name} from the command line",
+        actor_label="system:cli",
+        entity_type="user",
+        entity_id=user.id,
+    )
+    return emails.invitation_link(settings, token)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     sub = parser.add_subparsers(dest="command", required=True)
-    admin = sub.add_parser("create-admin", help="Create the first system administrator")
+    admin = sub.add_parser(
+        "create-admin", aliases=["create_admin"], help="Create the first system administrator"
+    )
     admin.add_argument("--email", required=True)
     admin.add_argument("--name", required=True)
+    invite = sub.add_parser(
+        "invite-link",
+        aliases=["invite_link"],
+        help="Issue a new set-password link for a staff member (old links stop working)",
+    )
+    invite.add_argument("--email", required=True)
     args = parser.parse_args(argv)
 
-    if args.command == "create-admin":
+    if args.command in {"create-admin", "create_admin"}:
         settings = get_settings()
         email, name = args.email.strip(), args.name.strip()
         try:
@@ -79,6 +117,16 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         print(f"Administrator {name} <{email}> created.")
         print(f"Set-password link (valid {settings.invite_token_hours} hours):\n{link}")
+        return 0
+    if args.command in {"invite-link", "invite_link"}:
+        settings = get_settings()
+        try:
+            with get_sessionmaker()() as db, db.begin():
+                link = new_invite_link(db, email=args.email.strip(), settings=settings)
+        except SetupError as exc:
+            print(exc, file=sys.stderr)
+            return 1
+        print(f"New set-password link (valid {settings.invite_token_hours} hours):\n{link}")
         return 0
     return 2
 

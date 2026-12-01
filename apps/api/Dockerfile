@@ -15,7 +15,8 @@ RUN useradd --create-home appuser
 USER appuser
 
 EXPOSE 8000
-# Railway (and most hosts) set PORT. HOST defaults to "::" (IPv6 + IPv4), which
-# Railway's private network needs. Proxy headers give the real client IP for the
-# audit log. Migrations run separately, as Railway's pre-deploy command.
-CMD ["sh", "-c", "exec uvicorn app.main:app --host ${HOST:-::} --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*'"]
+# Railway (and most hosts) set PORT. HOST defaults to 0.0.0.0 (IPv4): Railway's
+# public edge connects over IPv4, and on its VMs "::" listens on IPv6 only.
+# Proxy headers give the real client IP for the audit log. Migrations run
+# separately, as Railway's pre-deploy command.
+CMD ["sh", "-c", "exec uvicorn app.main:app --host ${HOST:-0.0.0.0} --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*'"]

@@ -2,7 +2,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.cli import SetupError, create_admin
+from app.cli import SetupError, create_admin, new_invite_link
 from app.core.config import Settings
 from app.core.email import MemoryEmailSender
 from app.core.permissions import SystemRole
@@ -165,3 +165,27 @@ def test_cli_refuses_duplicate_admin(db_session: Session, settings: Settings) ->
     create_admin(db_session, sender=MemoryEmailSender(), **kwargs)  # type: ignore[arg-type]
     with pytest.raises(SetupError):
         create_admin(db_session, sender=MemoryEmailSender(), **kwargs)  # type: ignore[arg-type]
+
+
+def test_cli_new_invite_link_replaces_the_old_one(
+    db_session: Session, settings: Settings, client_factory: ClientFactory
+) -> None:
+    old = create_admin(
+        db_session,
+        email="bn@iia-uganda.org",
+        name="B",
+        settings=settings,
+        sender=MemoryEmailSender(),
+    )
+    new = new_invite_link(db_session, email="BN@iia-uganda.org", settings=settings)
+    assert new != old
+    c = client_factory()
+    password = "Fresh-admin-passphrase-42"
+    for link, expected in ((old, 400), (new, 204)):
+        token = link.split("token=", 1)[1]
+        response = c.post(
+            "/api/v1/auth/invitations/accept", json={"token": token, "password": password}
+        )
+        assert response.status_code == expected
+    with pytest.raises(SetupError, match="already set a password"):
+        new_invite_link(db_session, email="bn@iia-uganda.org", settings=settings)

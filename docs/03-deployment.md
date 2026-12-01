@@ -26,7 +26,16 @@ In the project, open the **IIA-management-system** service, then **Settings**:
 - **Restart policy:** restart on failure.
 - **Watch paths:** only changes under `apps/api/**` redeploy the API.
 
-> Railway is moving config files towards "Infrastructure as Code"; existing `railway.json` files keep working until 2027-01-01. Every value above can also be set by hand in the service's Settings if needed.
+**Also set these by hand** in **Settings → Deploy**. In practice Railway did not pick them up from `railway.json`, and without the pre-deploy step the database stays empty (`relation "users" does not exist`):
+
+| Setting | Value |
+|---|---|
+| **Pre-deploy step** | `alembic upgrade head` |
+| **Healthcheck Path** | `/api/v1/health` |
+
+A successful deployment then shows a **Pre-deploy** step whose log lists `Running upgrade …` lines.
+
+> Railway is moving config files towards "Infrastructure as Code"; existing `railway.json` files keep working until 2027-01-01.
 
 ## 2. Railway: database
 
@@ -39,6 +48,7 @@ In the API service, under **Variables**:
 | Variable | Value |
 |---|---|
 | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` (private network; the app adds the driver name itself) |
+| `PORT` | `8080`: must match the port shown under the service's public domain |
 | `ENVIRONMENT` | `production` |
 | `SECRET_KEY` | Output of `python3 -c "import secrets; print(secrets.token_urlsafe(48))"`. **Keep it safe and never change it**: it encrypts two-step verification secrets |
 | `WEB_BASE_URL` | The web app's public URL, e.g. `https://iia-uganda.vercel.app` (used in email links) |
@@ -56,7 +66,7 @@ Then go to **Settings → Networking → Generate Domain** to get the API's publ
 - **Environment variable:** `API_URL` = the Railway API URL from step 3, with no trailing slash.
 - After the first deploy, put the Vercel URL into the API's `WEB_BASE_URL` and `CORS_ORIGINS`.
 
-To host the web app on Railway instead, add a second service from the same repo with Root Directory `/apps/web`, and set `API_URL=http://${{IIA-management-system.RAILWAY_PRIVATE_DOMAIN}}:${{IIA-management-system.PORT}}`. The API listens on IPv6 for Railway's private network.
+To host the web app on Railway instead, add a second service from the same repo with Root Directory `/apps/web`, and set `API_URL=http://${{IIA-management-system.RAILWAY_PRIVATE_DOMAIN}}:${{IIA-management-system.PORT}}`.
 
 ## 5. First administrator
 
@@ -70,7 +80,16 @@ railway ssh --service IIA-management-system
 python -m app.cli create-admin --email admin@your-domain --name "Full Name"
 ```
 
-It prints a one-time link to set the password (valid 72 hours). Open it, set the password, then enrol in two-step verification. Invite all other staff from **Staff & roles**.
+Set `WEB_BASE_URL` first, so the link points at the web app rather than `localhost`. The command prints a one-time link to set the password (valid 72 hours). Lost the link, or it expired? Run `python -m app.cli invite-link --email admin@your-domain` for a new one. Open it, set the password, then enrol in two-step verification. Invite all other staff from **Staff & roles**.
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| Build log says "Railpack could not determine how to build the app" | Root Directory isn't `/apps/api`, so Railway can't see the Dockerfile |
+| Login or any data request returns 500, and the log says `relation "users" does not exist` | Migrations haven't run. Add the pre-deploy step `alembic upgrade head` (Settings → Deploy) and redeploy |
+| Domain returns **502 "Application failed to respond"** and the deploy log shows no requests | The app listens on a different port or address than the domain expects. The deploy log line `Uvicorn running on http://0.0.0.0:8080` must show `0.0.0.0` and the domain's port |
+| Browser says "site can't be reached" right after generating a domain | Your computer cached the "not found" answer from before the domain existed. Wait about 15 minutes, or flush the DNS cache |
 
 ## Checks before going live
 
