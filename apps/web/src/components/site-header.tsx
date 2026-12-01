@@ -20,6 +20,9 @@ export function SiteHeader() {
           <Link href="/events" className="text-fg hover:text-brand-700">
             Events
           </Link>
+          <Link href="/apply" className="hidden text-fg hover:text-brand-700 sm:inline">
+            Join
+          </Link>
           <Link href="/portal" className="text-fg hover:text-brand-700">
             Member portal
           </Link>

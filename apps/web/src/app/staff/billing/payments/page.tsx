@@ -26,6 +26,7 @@ const VIEWS = [
   { key: "credit", label: "Unallocated credit", query: "unallocated=true" },
   { key: "rejected", label: "Rejected", query: "status=rejected" },
   { key: "reversed", label: "Reversed", query: "status=reversed" },
+  { key: "all", label: "All", query: "" },
 ];
 
 function first(v: string | string[] | undefined) {

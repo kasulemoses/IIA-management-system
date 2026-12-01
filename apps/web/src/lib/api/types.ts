@@ -1025,3 +1025,147 @@ export interface SupportThread extends SupportSummary {
   messages: SupportMessage[];
   closed_at: string | null;
 }
+
+// --- Membership applications --------------------------------------------------------
+
+export type ApplicationStatus = "draft" | "submitted" | "returned" | "approved" | "rejected" | "withdrawn";
+export type DocumentKind = "photo" | "certificate" | "reference" | "cv" | "other";
+
+export interface PublicCategory {
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+  requirements: string;
+  joining_fee: string | null;
+  annual_fee: string | null;
+  currency: string;
+}
+
+export interface ApplicationDetails {
+  title?: string | null;
+  other_names?: string | null;
+  gender?: string | null;
+  date_of_birth?: string | null;
+  nationality?: string | null;
+  national_id?: string | null;
+  alt_phone?: string | null;
+  address?: string | null;
+  district?: string | null;
+  employer_name?: string | null;
+  job_title?: string | null;
+  sector?: string | null;
+  years_experience?: number | null;
+  highest_qualification?: string | null;
+  institution?: string | null;
+  year_completed?: number | null;
+  professional_qualifications?: string | null;
+  referee_name?: string | null;
+  referee_relationship?: "supervisor" | "iia_member" | null;
+  referee_organisation?: string | null;
+  referee_email?: string | null;
+  referee_phone?: string | null;
+  referee_member_id?: string | null;
+  previous_member?: boolean | null;
+  previous_member_id?: string | null;
+}
+
+export interface ApplicationDocument {
+  id: string;
+  kind: DocumentKind;
+  filename: string;
+  content_type: string;
+  size: number;
+  uploaded_at: string;
+}
+
+export interface InvoiceBrief {
+  id: string;
+  number: string | null;
+  status: InvoiceStatus;
+  total: string;
+  balance: string;
+  currency: string;
+}
+
+export interface ApplicantView {
+  id: string;
+  reference: string;
+  status: ApplicationStatus;
+  category_id: string;
+  category_name: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  phone: string | null;
+  details: ApplicationDetails;
+  declarations: string[];
+  declaration_texts: Record<string, string>;
+  documents: ApplicationDocument[];
+  missing: string[];
+  warnings: string[];
+  editable: boolean;
+  submitted_at: string | null;
+  return_message: string | null;
+  decision_note: string | null;
+  invoice: InvoiceBrief | null;
+  payment_instructions: string;
+}
+
+export interface ChecklistItem {
+  key: string;
+  label: string;
+  done: boolean;
+  automatic: boolean;
+  by: string | null;
+  at: string | null;
+}
+
+export interface ApplicationSummary {
+  id: string;
+  reference: string;
+  status: ApplicationStatus;
+  full_name: string;
+  email: string;
+  category_name: string;
+  submitted_at: string | null;
+  due_at: string | null;
+  days_waiting: number | null;
+  overdue: boolean;
+  fee_paid: boolean;
+  returned_count: number;
+  created_at: string;
+}
+
+export interface ApplicationRecord extends ApplicationSummary {
+  category_id: string;
+  first_name: string;
+  last_name: string;
+  phone: string | null;
+  details: ApplicationDetails;
+  declarations: string[];
+  declarations_accepted_at: string | null;
+  documents: ApplicationDocument[];
+  checklist: ChecklistItem[];
+  reviewer_notes: string | null;
+  return_message: string | null;
+  returned_at: string | null;
+  decided_at: string | null;
+  decided_by: string | null;
+  decision_note: string | null;
+  invoice: InvoiceBrief | null;
+  member_id: string | null;
+  member_iia_global_id: string | null;
+  matched_member_id: string | null;
+  matched_member_name: string | null;
+  exported_at: string | null;
+  missing: string[];
+  warnings: string[];
+}
+
+export interface ApplicationCounts {
+  counts: Record<ApplicationStatus, number>;
+  overdue: number;
+  awaiting_global_id: number;
+  awaiting_export: number;
+}

@@ -9,6 +9,8 @@ from app.core.errors import ErrorResponse, register_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import REQUEST_ID_HEADER, CSRFHeaderMiddleware, RequestContextMiddleware
 from app.modules.access.router import router as access_router
+from app.modules.applications.router import public_router as public_applications_router
+from app.modules.applications.router import router as applications_router
 from app.modules.approvals.router import router as approvals_router
 from app.modules.audit.router import router as audit_router
 from app.modules.billing.router import router as billing_router
@@ -80,6 +82,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         public_portal_router,
         portal_router,
         portal_staff_router,
+        public_applications_router,
+        applications_router,
     ):
         api.include_router(router)
     app.include_router(api)

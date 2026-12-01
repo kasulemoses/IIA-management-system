@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { serverFetch } from "@/lib/api/server";
-import type { Approval, Page, StaffUser } from "@/lib/api/types";
+import type { ApplicationCounts, Approval, Page, StaffUser } from "@/lib/api/types";
 import { can, requireStaff } from "@/lib/auth/session";
 
 import { PageSkeleton } from "./page-skeleton";
@@ -26,6 +26,9 @@ async function StaffDashboardContent() {
       ? serverFetch<Page<unknown>>("/profile-changes?status=pending&page_size=1")
       : null,
   ]);
+  const applications = can(me, "applications.review")
+    ? await serverFetch<ApplicationCounts>("/applications/counts")
+    : null;
   const awaitingMe = pending?.items.filter((a) => a.requested_by.id !== me.user.id) ?? [];
 
   return (
@@ -78,6 +81,22 @@ async function StaffDashboardContent() {
             <p className="mt-2 text-3xl font-semibold text-brand-800">{staff.total}</p>
             <Link href="/staff/users" className="mt-3 inline-block text-sm text-brand-700 hover:underline">
               Manage staff →
+            </Link>
+          </Card>
+        )}
+        {applications && (
+          <Card>
+            <CardTitle>Applications</CardTitle>
+            <p className="mt-2 text-3xl font-semibold text-brand-800">{applications.counts.submitted}</p>
+            <CardDescription>
+              waiting for review
+              {applications.overdue > 0 && (
+                <span className="font-medium text-danger-700"> · {applications.overdue} over 7 days</span>
+              )}
+              {applications.awaiting_export > 0 && ` · ${applications.awaiting_export} to send to IIA Global`}
+            </CardDescription>
+            <Link href="/staff/applications" className="mt-3 inline-block text-sm text-brand-700 hover:underline">
+              Open applications →
             </Link>
           </Card>
         )}

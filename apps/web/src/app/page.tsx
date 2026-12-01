@@ -15,6 +15,7 @@ const areas: { title: string; description: string; href?: string }[] = [
   {
     title: "Membership",
     description: "Apply online, upload documents, renew and track your standing.",
+    href: "/apply",
   },
   {
     title: "Member portal",

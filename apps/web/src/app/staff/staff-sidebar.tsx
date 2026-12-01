@@ -9,6 +9,7 @@ export async function StaffSidebar() {
   const items: NavItem[] = [
     { href: "/staff", label: "Dashboard" },
     ...(can(me, "staff.users.read") ? [{ href: "/staff/users", label: "Staff & roles" }] : []),
+    ...(can(me, "applications.review") ? [{ href: "/staff/applications", label: "Applications" }] : []),
     ...(can(me, "members.read")
       ? [
           { href: "/staff/members", label: "Members" },
