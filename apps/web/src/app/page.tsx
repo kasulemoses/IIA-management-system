@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -5,10 +6,11 @@ import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 
 import { SystemStatus, SystemStatusSkeleton } from "./system-status";
 
-const areas = [
+const areas: { title: string; description: string; href?: string }[] = [
   {
     title: "Events",
     description: "Conferences, workshops and CPD seminars with member and non-member pricing.",
+    href: "/events",
   },
   {
     title: "Membership",
@@ -40,15 +42,24 @@ export default function HomePage() {
 
       <div className="mt-10 grid gap-6 lg:grid-cols-3">
         <section aria-label="Planned areas" className="grid gap-4 sm:grid-cols-2 lg:col-span-2">
-          {areas.map((area) => (
-            <Card key={area.title}>
-              <div className="flex items-start justify-between gap-2">
-                <CardTitle>{area.title}</CardTitle>
-                <Badge>Coming soon</Badge>
-              </div>
-              <CardDescription>{area.description}</CardDescription>
-            </Card>
-          ))}
+          {areas.map((area) => {
+            const card = (
+              <Card className={area.href ? "h-full transition-shadow hover:shadow-md" : "h-full"}>
+                <div className="flex items-start justify-between gap-2">
+                  <CardTitle>{area.title}</CardTitle>
+                  {area.href ? <Badge tone="success">Open</Badge> : <Badge>Coming soon</Badge>}
+                </div>
+                <CardDescription>{area.description}</CardDescription>
+              </Card>
+            );
+            return area.href ? (
+              <Link key={area.title} href={area.href}>
+                {card}
+              </Link>
+            ) : (
+              <div key={area.title}>{card}</div>
+            );
+          })}
         </section>
 
         <aside>

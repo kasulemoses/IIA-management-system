@@ -16,9 +16,14 @@ export function SiteHeader() {
             <span className="block text-xs text-fg-muted">Institute of Internal Auditors</span>
           </span>
         </Link>
-        <Link href="/staff" className="text-sm font-medium text-brand-700 hover:underline">
-          Staff portal
-        </Link>
+        <nav className="flex items-center gap-5 text-sm font-medium">
+          <Link href="/events" className="text-fg hover:text-brand-700">
+            Events
+          </Link>
+          <Link href="/staff" className="text-brand-700 hover:underline">
+            Staff portal
+          </Link>
+        </nav>
       </div>
     </header>
   );

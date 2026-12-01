@@ -35,3 +35,52 @@ export function humanizeAction(action: string): string {
   const label = action.split(".").slice(1).join(" ").replaceAll("_", " ");
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
+
+const timeOnly = new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, hour: "2-digit", minute: "2-digit" });
+const dayLong = new Intl.DateTimeFormat("en-GB", {
+  timeZone: TIME_ZONE,
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+
+export function formatTime(iso: string): string {
+  return timeOnly.format(new Date(iso));
+}
+
+export function formatDayLong(iso: string): string {
+  return dayLong.format(new Date(iso));
+}
+
+/** "Tue 5 – Thu 7 May 2027" style range in Kampala time. */
+export function formatDateRange(startIso: string, endIso: string): string {
+  const a = new Date(startIso);
+  const b = new Date(endIso);
+  const day = (d: Date, opts: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, ...opts }).format(d);
+  const sameDay = day(a, { dateStyle: "short" }) === day(b, { dateStyle: "short" });
+  if (sameDay) return `${day(a, { weekday: "short", day: "numeric", month: "long", year: "numeric" })}, ${formatTime(startIso)}–${formatTime(endIso)}`;
+  return `${day(a, { weekday: "short", day: "numeric", month: "short" })} – ${day(b, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}`;
+}
+
+/** ISO instant → value for <input type="datetime-local"> in Kampala time. */
+export function isoToKampalaLocal(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date(iso));
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
+}
+
+/** Kampala calendar day key, for grouping a programme by day. */
+export function kampalaDayKey(iso: string): string {
+  return isoToKampalaLocal(iso).slice(0, 10);
+}

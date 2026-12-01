@@ -87,3 +87,17 @@ const memberTones = {
 export function MemberStatusBadge({ status, label }: { status: keyof typeof memberTones; label: string }) {
   return <Badge tone={memberTones[status]}>{label}</Badge>;
 }
+
+const eventTones = { draft: "neutral", published: "success", closed: "warning", cancelled: "danger" } as const;
+const eventLabels = { draft: "Draft", published: "Published", closed: "Registration closed", cancelled: "Cancelled" } as const;
+
+export function EventStatusBadge({ status }: { status: keyof typeof eventTones }) {
+  return <Badge tone={eventTones[status]}>{eventLabels[status]}</Badge>;
+}
+
+const registrationTones = { pending_payment: "warning", confirmed: "success", cancelled: "neutral" } as const;
+const registrationLabels = { pending_payment: "Awaiting payment", confirmed: "Confirmed", cancelled: "Cancelled" } as const;
+
+export function RegistrationStatusBadge({ status }: { status: keyof typeof registrationTones }) {
+  return <Badge tone={registrationTones[status]}>{registrationLabels[status]}</Badge>;
+}

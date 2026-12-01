@@ -15,6 +15,7 @@ export async function StaffSidebar() {
           { href: "/staff/organisations", label: "Organisations" },
         ]
       : []),
+    ...(can(me, "events.read") ? [{ href: "/staff/events", label: "Events" }] : []),
     ...(can(me, "billing.read") ? [{ href: "/staff/billing", label: "Billing" }] : []),
     ...(can(me, "billing.read") || can(me, "billing.fees.manage")
       ? [{ href: "/staff/fees", label: "Fees & categories" }]

@@ -464,3 +464,208 @@ export interface MemberImportResult {
   skipped_count: number;
   imported_at: string;
 }
+
+// --- Events -------------------------------------------------------------------
+
+export type EventStatus = "draft" | "published" | "closed" | "cancelled";
+export type EventMode = "in_person" | "online" | "hybrid";
+export type Audience = "member" | "non_member" | "student" | "anyone" | "complimentary";
+export type RegistrationStatus = "pending_payment" | "confirmed" | "cancelled";
+
+export interface EventSession {
+  id: string;
+  title: string;
+  description: string | null;
+  starts_at: string;
+  ends_at: string;
+  track: string | null;
+  room: string | null;
+  speakers: string | null;
+  cpd_hours: string | null;
+}
+
+export interface EventSpeaker {
+  id: string;
+  name: string;
+  role: string | null;
+  organisation: string | null;
+  bio: string | null;
+  photo_url: string | null;
+  position: number;
+}
+
+export interface EventSponsor {
+  id: string;
+  name: string;
+  tier: string | null;
+  logo_url: string | null;
+  website: string | null;
+  position: number;
+}
+
+export interface TicketTypeRecord {
+  id: string;
+  name: string;
+  description: string | null;
+  audience: Audience;
+  price: string;
+  currency: string;
+  capacity: number | null;
+  sales_start_at: string | null;
+  sales_end_at: string | null;
+  is_active: boolean;
+  position: number;
+  sold: number;
+  on_sale: boolean;
+}
+
+export interface EventStats {
+  places_taken: number;
+  confirmed: number;
+  pending_payment: number;
+  registrations: number;
+  expected_income: string;
+}
+
+export interface EventSummary {
+  id: string;
+  slug: string;
+  title: string;
+  theme: string | null;
+  starts_at: string;
+  ends_at: string;
+  venue_name: string | null;
+  mode: EventMode;
+  status: EventStatus;
+  visibility: "public" | "unlisted";
+  capacity: number | null;
+  stats: EventStats | null;
+}
+
+export interface EventRecord extends EventSummary {
+  summary: string | null;
+  description: string;
+  banner_url: string | null;
+  registration_opens_at: string | null;
+  registration_closes_at: string | null;
+  venue_address: string | null;
+  map_url: string | null;
+  online_url: string | null;
+  cpd_hours: string | null;
+  contact_name: string | null;
+  contact_email: string | null;
+  contact_phone: string | null;
+  accommodation_info: string | null;
+  accessibility_info: string | null;
+  terms: string | null;
+  published_at: string | null;
+  cancelled_reason: string | null;
+  created_at: string;
+  registration_open: boolean;
+  registration_closed_reason: string | null;
+  sessions: EventSession[];
+  speakers: EventSpeaker[];
+  sponsors: EventSponsor[];
+  ticket_types: TicketTypeRecord[];
+}
+
+export interface PublicTicket {
+  id: string;
+  name: string;
+  description: string | null;
+  audience: Audience;
+  price: string;
+  currency: string;
+  sales_end_at: string | null;
+  remaining: number | null;
+  sold_out: boolean;
+}
+
+export interface PublicEventSummary {
+  slug: string;
+  title: string;
+  theme: string | null;
+  summary: string | null;
+  banner_url: string | null;
+  starts_at: string;
+  ends_at: string;
+  mode: EventMode;
+  venue_name: string | null;
+  cpd_hours: string | null;
+  from_price: string | null;
+  currency: string;
+  registration_open: boolean;
+  registration_closed_reason: string | null;
+  places_left: number | null;
+}
+
+export interface PublicEvent extends PublicEventSummary {
+  description: string;
+  venue_address: string | null;
+  map_url: string | null;
+  registration_closes_at: string | null;
+  contact_name: string | null;
+  contact_email: string | null;
+  contact_phone: string | null;
+  accommodation_info: string | null;
+  accessibility_info: string | null;
+  terms: string | null;
+  sessions: EventSession[];
+  speakers: EventSpeaker[];
+  sponsors: EventSponsor[];
+  tickets: PublicTicket[];
+}
+
+export interface AttendeeRecord {
+  id: string;
+  full_name: string;
+  certificate_name: string | null;
+  email: string | null;
+  phone: string | null;
+  organisation: string | null;
+  job_title: string | null;
+  ticket_type: string;
+  ticket_code: string;
+  unit_price: string;
+  is_member: boolean;
+  attendance_mode: string;
+  dietary_needs: string | null;
+  accessibility_needs: string | null;
+  status: RegistrationStatus;
+}
+
+export interface BookingConfirmation {
+  reference: string;
+  status: RegistrationStatus;
+  event_title: string;
+  event_slug: string;
+  total: string;
+  currency: string;
+  invoice_number: string | null;
+  invoice_balance: string | null;
+  payment_instructions: string | null;
+  attendees: AttendeeRecord[];
+}
+
+export interface RegistrationRecord {
+  id: string;
+  reference: string;
+  status: RegistrationStatus;
+  source: "online" | "staff" | "walk_in";
+  booker_name: string;
+  booker_email: string;
+  booker_phone: string | null;
+  bill_to_name: string | null;
+  purchase_order: string | null;
+  total: string;
+  currency: string;
+  invoice_id: string | null;
+  invoice_number: string | null;
+  invoice_status: string | null;
+  notes: string | null;
+  created_at: string;
+  confirmed_at: string | null;
+  cancelled_at: string | null;
+  cancel_reason: string | null;
+  attendees: AttendeeRecord[];
+}

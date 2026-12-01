@@ -18,6 +18,15 @@ from app.modules.billing.models import (
     StatementImport,
     StatementLine,
 )
+from app.modules.events.models import (
+    Attendee,
+    Event,
+    EventSession,
+    Registration,
+    Speaker,
+    Sponsor,
+    TicketType,
+)
 from app.modules.identity.models import ActionToken, User, UserSession
 from app.modules.membership.models import (
     Member,
@@ -31,10 +40,13 @@ from app.modules.settings.models import DocumentSequence, OrganisationSettings
 __all__ = [
     "ActionToken",
     "ApprovalRequest",
+    "Attendee",
     "AuditEvent",
     "Base",
     "CatalogItem",
     "DocumentSequence",
+    "Event",
+    "EventSession",
     "Invoice",
     "InvoiceLine",
     "Member",
@@ -46,10 +58,14 @@ __all__ = [
     "Payment",
     "PaymentAllocation",
     "Receipt",
+    "Registration",
     "Role",
     "RoleGrant",
+    "Speaker",
+    "Sponsor",
     "StatementImport",
     "StatementLine",
+    "TicketType",
     "User",
     "UserSession",
 ]
