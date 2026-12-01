@@ -140,7 +140,8 @@ def test_bulk_billing_for_the_next_year(
     assert any("Reactivation" in n for n in lapsed["billed"][0]["notes"])
 
     overview = team.office.get(f"{R}/overview", params={"year_start": next_year.start}).json()
-    assert overview["invoiced_unpaid"] == 4 and overview["not_billed"] == 1  # never-paid
+    assert overview["invoiced_unpaid"] == 4
+    assert overview["not_billed"] == 0  # the never-paid member is not due a renewal
 
 
 # --- Reminders -------------------------------------------------------------------------------

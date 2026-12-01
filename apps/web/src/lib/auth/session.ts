@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
@@ -23,10 +23,16 @@ export const getMe = cache(async (): Promise<Me | null> => {
   }
 });
 
+/** Sign-in URL that comes back to the page being opened (set by proxy.ts). */
+async function loginUrl(fallback: string): Promise<string> {
+  const path = (await headers()).get("x-requested-path") ?? fallback;
+  return `/login?next=${encodeURIComponent(path)}`;
+}
+
 /** For staff pages: a fully signed-in staff member, or a redirect to the right step. */
 export async function requireStaff(): Promise<Me> {
   const me = await getMe();
-  if (!me) redirect("/login");
+  if (!me) redirect(await loginUrl("/staff"));
   if (me.session_state === "mfa_required") redirect("/login/verify");
   if (me.session_state === "mfa_setup_required") redirect("/setup-2fa");
   if (me.user.user_type !== "staff") redirect("/portal");
@@ -36,7 +42,7 @@ export async function requireStaff(): Promise<Me> {
 /** For member portal pages: a signed-in member, or a redirect. */
 export async function requireMember(): Promise<Me> {
   const me = await getMe();
-  if (!me) redirect("/login?next=/portal");
+  if (!me) redirect(await loginUrl("/portal"));
   if (me.session_state === "mfa_required") redirect("/login/verify?next=/portal");
   if (me.user.user_type !== "member") redirect("/staff");
   return me;

@@ -45,7 +45,7 @@ async function RenewalsContent() {
               {[
                 ["Paid", o.paid],
                 ["Invoiced, not paid", o.invoiced_unpaid],
-                ["Not billed yet", o.not_billed],
+                ["Due, not billed yet", o.not_billed],
                 ["Without a category", o.no_category],
               ].map(([label, value]) => (
                 <div key={label}>

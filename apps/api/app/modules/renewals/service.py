@@ -183,7 +183,7 @@ def year_overview(db: Session, year: MembershipYear) -> dict[str, int]:
             )
         )
     )
-    plan = plan_bulk(db, year=year, statuses=set(MemberStatus))
+    plan = plan_bulk(db, year=year, statuses=set(DEFAULT_BULK_STATUSES))
     return {
         "members": db.scalar(
             select(func.count()).select_from(Member).where(Member.lifecycle == Lifecycle.MEMBER)
