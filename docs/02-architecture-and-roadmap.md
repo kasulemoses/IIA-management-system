@@ -93,7 +93,8 @@ Key decisions:
 - **Membership periods** cover the **June–May** year. Status (Active, Grace, Not in Good Standing, Suspended, Resigned, Lapsed > 2 years) is **derived** from periods, payments and dates, so it is never stale.
 - **IIA Global member ID** is a staff-entered field. The system never generates it.
 - An **invoice can carry many lines**: renewal plus a conference ticket, or 10 employees under one organisation. **Payments are allocated** to invoices, so partial, over-, under- and third-party payments all work.
-- **Tickets carry a signed, random code** in the QR. Scans are idempotent (each has a client-generated UUID), so offline desks can sync safely and a second scan is flagged.
+- **Tickets carry a random, unguessable code** (10 characters, about 50 bits) in a QR code that holds the ticket's web address (`/t/{code}`). Only paid (confirmed) tickets show a QR code; tickets are emailed with a PDF when a booking is confirmed.
+- **Check-in is offline-first.** A desk downloads the event's attendee list, decides each scan on the device and queues it in local storage; a service worker lets the page reopen without a connection. Scans are idempotent (each has a device-generated UUID), so desks can sync safely. The server re-decides every scan, locks the attendee row and has a unique index on (attendee, day, session), so two desks can't both admit one ticket. Unpaid tickets are turned away unless an events manager overrides, which is logged.
 - **Outbox pattern.** Business actions write notification and integration jobs in the same DB transaction. A worker sends them, so nothing is lost if email or SMS is down.
 
 ## 5. Deployment

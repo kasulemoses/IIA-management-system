@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated
 
@@ -7,6 +7,8 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, EmailStr, Field
 
 from app.modules.events.models import (
     Audience,
+    CheckInMethod,
+    CheckInResult,
     EventMode,
     EventStatus,
     RegistrationSource,
@@ -380,8 +382,208 @@ class RegistrationOut(BaseModel):
     confirmed_at: datetime | None
     cancelled_at: datetime | None
     cancel_reason: str | None
+    tickets_sent_at: datetime | None
     attendees: list[AttendeeOut]
 
 
 class CancelRegistration(BaseModel):
     reason: Annotated[str, Field(min_length=3, max_length=2000)]
+
+
+class SendTicketsOut(BaseModel):
+    registrations: int
+    emails: int
+
+
+# --- Tickets (public) ------------------------------------------------------------
+
+
+class PublicTicketView(BaseModel):
+    """What the holder of a ticket link sees."""
+
+    code: str
+    display_code: str
+    attendee_name: str
+    organisation: str | None
+    ticket_type: str
+    status: RegistrationStatus
+    reference: str
+    event_title: str
+    event_slug: str
+    starts_at: datetime
+    ends_at: datetime
+    mode: EventMode
+    venue_name: str | None
+    venue_address: str | None
+    map_url: str | None
+    online_url: str | None  # only once confirmed
+
+
+# --- Check-in --------------------------------------------------------------------
+
+
+class CheckInEventOut(BaseModel):
+    id: uuid.UUID
+    title: str
+    starts_at: datetime
+    ends_at: datetime
+    venue_name: str | None
+    status: EventStatus
+    is_today: bool
+
+
+class ManifestSession(BaseModel):
+    id: uuid.UUID
+    title: str
+    starts_at: datetime
+    ends_at: datetime
+    room: str | None
+
+
+class ManifestTicketType(BaseModel):
+    id: uuid.UUID
+    name: str
+
+
+class ManifestAttendeeOut(BaseModel):
+    id: uuid.UUID
+    code: str
+    name: str
+    organisation: str | None
+    email: str | None
+    ticket_type_id: uuid.UUID
+    status: RegistrationStatus
+    reference: str
+    online_only: bool
+
+
+class CheckInRecord(BaseModel):
+    id: uuid.UUID
+    attendee_id: uuid.UUID
+    day: date
+    session_id: uuid.UUID | None
+    scanned_at: datetime
+    desk: str
+    active: bool
+
+
+class Manifest(BaseModel):
+    event_id: uuid.UUID
+    title: str
+    starts_at: datetime
+    ends_at: datetime
+    venue_name: str | None
+    days: list[date]
+    sessions: list[ManifestSession]
+    ticket_types: list[ManifestTicketType]
+    attendees: list[ManifestAttendeeOut]
+    checkins: list[CheckInRecord]
+    can_override: bool
+    generated_at: datetime
+    cursor: datetime
+
+
+class ScanIn(BaseModel):
+    id: uuid.UUID
+    code: Annotated[str, Field(max_length=300)] | None = None
+    attendee_id: uuid.UUID | None = None
+    session_id: uuid.UUID | None = None
+    scanned_at: AwareDatetime
+    desk: Annotated[str, Field(min_length=1, max_length=60)]
+    method: CheckInMethod = CheckInMethod.SCAN
+    override: bool = False
+
+
+class SyncIn(BaseModel):
+    scans: Annotated[list[ScanIn], Field(max_length=500)] = []
+    since: AwareDatetime | None = None
+
+
+class ScanResultOut(BaseModel):
+    id: uuid.UUID
+    result: CheckInResult
+    reason: str | None
+    message: str
+    override: bool
+    attendee_id: uuid.UUID | None
+    attendee_name: str | None
+    organisation: str | None
+    ticket_type: str | None
+    day: date
+    session_id: uuid.UUID | None
+    scanned_at: datetime
+    desk: str
+
+
+class SyncOut(BaseModel):
+    results: list[ScanResultOut]
+    checkins: list[CheckInRecord]
+    cursor: datetime
+
+
+class UndoCheckIn(BaseModel):
+    reason: Annotated[str, Field(min_length=3, max_length=500)]
+
+
+class CountRowOut(BaseModel):
+    key: str
+    label: str
+    expected: int
+    checked_in: int
+
+
+class DeskCount(BaseModel):
+    desk: str
+    checked_in: int
+
+
+class DayCount(BaseModel):
+    day: date
+    checked_in: int
+
+
+class RecentScanOut(BaseModel):
+    id: uuid.UUID
+    result: CheckInResult
+    reason: str | None
+    override: bool
+    attendee_name: str | None
+    ticket_type: str | None
+    code: str | None
+    desk: str
+    method: CheckInMethod
+    day: date
+    session_id: uuid.UUID | None
+    scanned_at: datetime
+    scanned_by: str | None
+    undone: bool
+
+
+class CheckInStatsOut(BaseModel):
+    day: date
+    session_id: uuid.UUID | None
+    days: list[date]
+    expected: int
+    checked_in: int
+    pending_payment: int
+    rejected: int
+    duplicates: int
+    by_ticket_type: list[CountRowOut]
+    by_desk: list[DeskCount]
+    by_day: list[DayCount]
+    by_session: list[CountRowOut]
+    recent: list[RecentScanOut]
+
+
+class AttendanceRowOut(BaseModel):
+    attendee_id: uuid.UUID
+    name: str
+    organisation: str | None
+    email: str | None
+    ticket_type: str
+    ticket_code: str
+    reference: str
+    status: RegistrationStatus
+    days: list[date]
+    sessions: list[str]
+    first_check_in: datetime | None

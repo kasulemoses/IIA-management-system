@@ -18,6 +18,7 @@ from app.modules.audit import service as audit
 from app.modules.events.models import (
     Attendee,
     Audience,
+    CheckIn,
     Event,
     EventSession,
     EventStatus,
@@ -437,6 +438,12 @@ def delete_child[M: Base](
         select(func.count()).select_from(Attendee).where(Attendee.ticket_type_id == item.id)
     ):
         raise BusinessRuleError("This ticket type has registrations. Deactivate it instead.")
+    if isinstance(item, EventSession) and db.scalar(
+        select(func.count()).select_from(CheckIn).where(CheckIn.session_id == item.id)
+    ):
+        raise BusinessRuleError(
+            "Attendance has been taken for this session, so it can't be removed."
+        )
     db.delete(item)
     audit.record(
         db,

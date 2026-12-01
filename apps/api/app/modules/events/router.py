@@ -220,6 +220,7 @@ def _registrations_out(
                 confirmed_at=r.confirmed_at,
                 cancelled_at=r.cancelled_at,
                 cancel_reason=r.cancel_reason,
+                tickets_sent_at=r.tickets_sent_at,
                 attendees=_attendees_out(db, attendees[r.id]),
             )
         )

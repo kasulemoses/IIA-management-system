@@ -667,5 +667,172 @@ export interface RegistrationRecord {
   confirmed_at: string | null;
   cancelled_at: string | null;
   cancel_reason: string | null;
+  tickets_sent_at: string | null;
   attendees: AttendeeRecord[];
+}
+
+// --- Tickets & check-in ------------------------------------------------------------
+
+export interface PublicTicketView {
+  code: string;
+  display_code: string;
+  attendee_name: string;
+  organisation: string | null;
+  ticket_type: string;
+  status: RegistrationStatus;
+  reference: string;
+  event_title: string;
+  event_slug: string;
+  starts_at: string;
+  ends_at: string;
+  mode: EventMode;
+  venue_name: string | null;
+  venue_address: string | null;
+  map_url: string | null;
+  online_url: string | null;
+}
+
+export interface CheckInEvent {
+  id: string;
+  title: string;
+  starts_at: string;
+  ends_at: string;
+  venue_name: string | null;
+  status: EventStatus;
+  is_today: boolean;
+}
+
+export type CheckInMethod = "scan" | "search" | "manual";
+export type CheckInResult = "accepted" | "duplicate" | "rejected";
+export type RejectReason =
+  | "unknown_ticket"
+  | "other_event"
+  | "cancelled"
+  | "payment_pending"
+  | "not_event_day"
+  | "unknown_session";
+
+export interface ManifestAttendee {
+  id: string;
+  code: string;
+  name: string;
+  organisation: string | null;
+  email: string | null;
+  ticket_type_id: string;
+  status: RegistrationStatus;
+  reference: string;
+  online_only: boolean;
+}
+
+export interface CheckInRecord {
+  id: string;
+  attendee_id: string;
+  day: string;
+  session_id: string | null;
+  scanned_at: string;
+  desk: string;
+  active: boolean;
+}
+
+export interface CheckInManifest {
+  event_id: string;
+  title: string;
+  starts_at: string;
+  ends_at: string;
+  venue_name: string | null;
+  days: string[];
+  sessions: { id: string; title: string; starts_at: string; ends_at: string; room: string | null }[];
+  ticket_types: { id: string; name: string }[];
+  attendees: ManifestAttendee[];
+  checkins: CheckInRecord[];
+  can_override: boolean;
+  generated_at: string;
+  cursor: string;
+}
+
+export interface ScanPayload {
+  id: string;
+  code?: string | null;
+  attendee_id?: string | null;
+  session_id: string | null;
+  scanned_at: string;
+  desk: string;
+  method: CheckInMethod;
+  override: boolean;
+}
+
+export interface ScanResult {
+  id: string;
+  result: CheckInResult;
+  reason: RejectReason | null;
+  message: string;
+  override: boolean;
+  attendee_id: string | null;
+  attendee_name: string | null;
+  organisation: string | null;
+  ticket_type: string | null;
+  day: string;
+  session_id: string | null;
+  scanned_at: string;
+  desk: string;
+}
+
+export interface SyncResponse {
+  results: ScanResult[];
+  checkins: CheckInRecord[];
+  cursor: string;
+}
+
+export interface CountRow {
+  key: string;
+  label: string;
+  expected: number;
+  checked_in: number;
+}
+
+export interface RecentScan {
+  id: string;
+  result: CheckInResult;
+  reason: RejectReason | null;
+  override: boolean;
+  attendee_name: string | null;
+  ticket_type: string | null;
+  code: string | null;
+  desk: string;
+  method: CheckInMethod;
+  day: string;
+  session_id: string | null;
+  scanned_at: string;
+  scanned_by: string | null;
+  undone: boolean;
+}
+
+export interface CheckInStats {
+  day: string;
+  session_id: string | null;
+  days: string[];
+  expected: number;
+  checked_in: number;
+  pending_payment: number;
+  rejected: number;
+  duplicates: number;
+  by_ticket_type: CountRow[];
+  by_desk: { desk: string; checked_in: number }[];
+  by_day: { day: string; checked_in: number }[];
+  by_session: CountRow[];
+  recent: RecentScan[];
+}
+
+export interface AttendanceRow {
+  attendee_id: string;
+  name: string;
+  organisation: string | null;
+  email: string | null;
+  ticket_type: string;
+  ticket_code: string;
+  reference: string;
+  status: RegistrationStatus;
+  days: string[];
+  sessions: string[];
+  first_check_in: string | null;
 }

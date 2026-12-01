@@ -17,6 +17,7 @@ import { formatMoney } from "@/lib/money";
 
 import { PageSkeleton } from "../../page-skeleton";
 import { EventStatusBadge } from "../../status-badges";
+import { CheckInCard } from "./checkin-card";
 import { EventActions } from "./event-actions";
 import { ProgrammeSection, SpeakersSection, SponsorsSection, TicketsSection } from "./sections";
 
@@ -99,6 +100,9 @@ async function EventContent(props: PageProps<"/staff/events/[id]">) {
         </div>
         <div className="space-y-6">
           {can(me, "events.manage") && <EventActions event={e} />}
+          {e.status !== "draft" && (
+            <CheckInCard event={e} canScan={can(me, "checkin.scan")} canManage={can(me, "events.manage")} />
+          )}
           <Card>
             <dl className="space-y-2 text-sm">
               {[

@@ -66,6 +66,35 @@ export function RegistrationCard({ registration: r, canManage }: { registration:
               </li>
             ))}
           </ul>
+          {r.status === "confirmed" && (
+            <div className="flex flex-wrap items-center gap-3 text-sm">
+              <a
+                href={`/api/v1/registrations/${r.id}/tickets.pdf`}
+                target="_blank"
+                rel="noreferrer"
+                className="text-brand-700 hover:underline"
+              >
+                Tickets (PDF)
+              </a>
+              <span className="text-xs text-fg-muted">
+                {r.tickets_sent_at ? `Emailed ${formatDateTime(r.tickets_sent_at)}` : "Not emailed yet"}
+              </span>
+              {canManage && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={pending}
+                  onClick={() => {
+                    if (window.confirm(`Email the tickets again to ${r.booker_email} and the attendees?`)) {
+                      void run(() => apiFetch(`/registrations/${r.id}/send-tickets`, { method: "POST" }));
+                    }
+                  }}
+                >
+                  {r.tickets_sent_at ? "Resend tickets" : "Send tickets"}
+                </Button>
+              )}
+            </div>
+          )}
           {r.notes && <p className="text-sm text-fg-muted">Note: {r.notes}</p>}
           {r.cancel_reason && <p className="text-sm text-fg-muted">Cancelled: {r.cancel_reason}</p>}
           {canManage && r.status !== "cancelled" && (

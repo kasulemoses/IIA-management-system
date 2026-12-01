@@ -1,5 +1,5 @@
 import type {
-  InputHTMLAttributes,
+  ComponentProps,
   ReactNode,
   SelectHTMLAttributes,
   TextareaHTMLAttributes,
@@ -12,7 +12,7 @@ const control =
   "placeholder:text-fg-muted/70 focus:border-brand-500 focus:outline-none focus:ring-2 " +
   "focus:ring-brand-500/20 disabled:cursor-not-allowed disabled:bg-surface-muted";
 
-export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
+export function Input({ className, ...props }: ComponentProps<"input">) {
   return <input className={cn(control, "h-10", className)} {...props} />;
 }
 

@@ -281,7 +281,7 @@ def issue(
     return invoice
 
 
-def refresh_status(db: Session, invoice: Invoice) -> None:
+def refresh_status(db: Session, invoice: Invoice, *, sender: EmailSender | None = None) -> None:
     """Recompute issued/part-paid/paid from the amount paid, and tell listeners if it changed."""
     if invoice.status in (InvoiceStatus.DRAFT, InvoiceStatus.VOID):
         return
@@ -293,7 +293,7 @@ def refresh_status(db: Session, invoice: Invoice) -> None:
     else:
         invoice.status = InvoiceStatus.ISSUED
     if invoice.status != before:
-        hooks.notify(db, invoice)
+        hooks.notify(db, invoice, sender)
 
 
 # --- Void (maker-checker) --------------------------------------------------------

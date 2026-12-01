@@ -12,6 +12,8 @@ from app.modules.access.router import router as access_router
 from app.modules.approvals.router import router as approvals_router
 from app.modules.audit.router import router as audit_router
 from app.modules.billing.router import router as billing_router
+from app.modules.events.checkin_router import public_router as public_tickets_router
+from app.modules.events.checkin_router import router as checkin_router
 from app.modules.events.router import public_router as public_events_router
 from app.modules.events.router import router as events_router
 from app.modules.health.router import router as health_router
@@ -70,6 +72,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         membership_router,
         events_router,
         public_events_router,
+        checkin_router,
+        public_tickets_router,
     ):
         api.include_router(router)
     app.include_router(api)

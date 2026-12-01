@@ -28,6 +28,7 @@ from app.modules.audit import service as audit
 from app.modules.billing import hooks, invoice_service
 from app.modules.billing.models import Invoice, InvoiceStatus
 from app.modules.billing.money import ZERO, format_amount
+from app.modules.events import tickets as tickets_module
 from app.modules.events.event_service import (
     get_event,
     places_taken,
@@ -311,7 +312,10 @@ def create_booking(
         entity_id=event.id,
         changes={"registration": registration.reference, "source": source},
     )
-    sender.send(_confirmation_email(event, registration, attendees, invoice, tickets))
+    if registration.status == RegistrationStatus.CONFIRMED:
+        tickets_module.send_tickets(db, registration, sender=sender, at=now)
+    else:
+        sender.send(_confirmation_email(event, registration, attendees, invoice, tickets))
     return BookingResult(registration=registration, attendees=attendees, invoice=invoice)
 
 
@@ -393,7 +397,7 @@ def _confirmation_email(
             f"Thank you for registering for {event.title}.\n\n"
             f"When: {when:%A %d %B %Y, %H:%M}\nWhere: {where}\n\n"
             f"Attendees:\n{people}\n\n{status}\n\n"
-            "Your tickets with QR codes will be sent before the event.\n\nIIA Uganda"
+            "Your tickets with QR codes are emailed as soon as payment is received.\n\nIIA Uganda"
         ),
     )
 
@@ -408,7 +412,9 @@ def _set_status(db: Session, registration: Registration, status: RegistrationSta
 
 
 @hooks.on_invoice_status_change
-def _sync_registration_with_invoice(db: Session, invoice: Invoice) -> None:
+def _sync_registration_with_invoice(
+    db: Session, invoice: Invoice, sender: EmailSender | None
+) -> None:
     registration = db.scalar(select(Registration).where(Registration.invoice_id == invoice.id))
     if registration is None or (
         registration.status == RegistrationStatus.CANCELLED and invoice.status != InvoiceStatus.VOID
@@ -417,6 +423,9 @@ def _sync_registration_with_invoice(db: Session, invoice: Invoice) -> None:
     if invoice.status == InvoiceStatus.PAID:
         _set_status(db, registration, RegistrationStatus.CONFIRMED)
         registration.confirmed_at = registration.confirmed_at or utcnow()
+        if sender is not None and registration.tickets_sent_at is None:
+            db.flush()
+            tickets_module.send_tickets(db, registration, sender=sender)
     elif invoice.status == InvoiceStatus.VOID:
         if registration.status != RegistrationStatus.CANCELLED:
             _set_status(db, registration, RegistrationStatus.CANCELLED)

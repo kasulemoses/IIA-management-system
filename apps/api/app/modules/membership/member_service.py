@@ -597,7 +597,7 @@ def create_membership_invoice(
 
 
 @hooks.on_invoice_status_change
-def _sync_periods_with_invoice(db: Session, invoice: Invoice) -> None:
+def _sync_periods_with_invoice(db: Session, invoice: Invoice, _sender: object = None) -> None:
     """Invoice paid -> year paid; payment reversed -> back to pending; void -> cancelled."""
     periods = list(
         db.scalars(select(MembershipPeriod).where(MembershipPeriod.invoice_id == invoice.id))

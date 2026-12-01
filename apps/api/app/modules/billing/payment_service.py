@@ -197,7 +197,9 @@ def record_payment(
     return payment
 
 
-def _apply_allocation(db: Session, allocation: PaymentAllocation) -> Invoice:
+def _apply_allocation(
+    db: Session, allocation: PaymentAllocation, sender: EmailSender | None = None
+) -> Invoice:
     invoice = get_invoice(db, allocation.invoice_id, lock=True)
     if invoice.status not in OPEN_STATUSES:
         raise BusinessRuleError(f"Invoice {invoice.number} is no longer open ({invoice.status}).")
@@ -207,7 +209,7 @@ def _apply_allocation(db: Session, allocation: PaymentAllocation) -> Invoice:
             "outstanding. Adjust the allocation before confirming."
         )
     invoice.amount_paid += allocation.amount
-    refresh_status(db, invoice)
+    refresh_status(db, invoice, sender=sender)
     return invoice
 
 
@@ -234,7 +236,7 @@ def confirm_payment(
             "Another finance staff member must confirm a payment you recorded."
         )
 
-    invoices = [_apply_allocation(db, a) for a in get_allocations(db, payment.id)]
+    invoices = [_apply_allocation(db, a, sender) for a in get_allocations(db, payment.id)]
     now = utcnow()
     payment.status = PaymentStatus.CONFIRMED
     payment.confirmed_at = now
@@ -308,6 +310,7 @@ def allocate_credit(
     invoice_id: uuid.UUID,
     amount: Decimal,
     meta: RequestMeta,
+    sender: EmailSender | None = None,
 ) -> PaymentAllocation:
     """Apply unallocated money on a confirmed payment to an invoice."""
     payment = get_payment(db, payment_id, lock=True)
@@ -340,7 +343,7 @@ def allocate_credit(
         )
         db.add(allocation)
     invoice.amount_paid += value
-    refresh_status(db, invoice)
+    refresh_status(db, invoice, sender=sender)
     db.flush()
     audit.record(
         db,

@@ -375,7 +375,12 @@ def reject_payment(
 
 @router.post("/billing/payments/{payment_id}/allocate", response_model=PaymentOut)
 def allocate_credit(
-    payment_id: uuid.UUID, body: AllocateIn, db: DbSession, principal: Confirmer, meta: Meta
+    payment_id: uuid.UUID,
+    body: AllocateIn,
+    db: DbSession,
+    principal: Confirmer,
+    sender: Sender,
+    meta: Meta,
 ) -> PaymentOut:
     payment_service.allocate_credit(
         db,
@@ -384,6 +389,7 @@ def allocate_credit(
         invoice_id=body.invoice_id,
         amount=body.amount,
         meta=meta,
+        sender=sender,
     )
     return payments_out(db, [payment_service.get_payment(db, payment_id)])[0]
 
