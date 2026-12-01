@@ -145,6 +145,10 @@ class MemberOut(MemberSummary):
     created_at: datetime
     periods: list[PeriodOut]
     invoices: list[InvoiceSummary]
+    # Member portal login: none | invited | active | disabled
+    portal_access: str = "none"
+    portal_last_login_at: datetime | None = None
+    pending_profile_change_id: uuid.UUID | None = None
 
 
 class LifecycleChange(BaseModel):

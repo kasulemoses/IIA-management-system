@@ -18,6 +18,7 @@ import { formatMoney } from "@/lib/money";
 import { PageSkeleton } from "../../page-skeleton";
 import { InvoiceStatusBadge, MemberStatusBadge } from "../../status-badges";
 import { MemberActions } from "./member-actions";
+import { PortalCard } from "./portal-card";
 
 export const metadata: Metadata = { title: "Member" };
 
@@ -170,6 +171,7 @@ async function MemberContent(props: PageProps<"/staff/members/[id]">) {
             canBill={can(me, "billing.invoices.manage")}
             canManage={can(me, "members.manage")}
           />
+          <PortalCard member={m} canManage={can(me, "members.manage")} />
           <Card>
             <CardTitle>Details</CardTitle>
             <dl className="mt-3 space-y-2 text-sm">

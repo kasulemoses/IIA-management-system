@@ -18,11 +18,13 @@ const areas: { title: string; description: string; href?: string }[] = [
   },
   {
     title: "Member portal",
-    description: "Your status, invoices, receipts, tickets, certificates and CPD hours.",
+    description: "Your status, invoices, receipts, tickets, notices and support requests.",
+    href: "/portal",
   },
   {
     title: "Staff back-office",
-    description: "Applications, payments, events, check-in and reports in one place.",
+    description: "Members, payments, events, check-in and support in one place.",
+    href: "/staff",
   },
 ];
 

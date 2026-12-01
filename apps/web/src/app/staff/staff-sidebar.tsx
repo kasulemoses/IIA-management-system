@@ -18,6 +18,8 @@ export async function StaffSidebar() {
     ...(can(me, "events.read") ? [{ href: "/staff/events", label: "Events" }] : []),
     ...(can(me, "checkin.scan") ? [{ href: "/staff/checkin", label: "Check-in" }] : []),
     ...(can(me, "billing.read") ? [{ href: "/staff/billing", label: "Billing" }] : []),
+    ...(can(me, "support.manage") ? [{ href: "/staff/support", label: "Support requests" }] : []),
+    ...(can(me, "notifications.send") ? [{ href: "/staff/notices", label: "Member notices" }] : []),
     ...(can(me, "billing.read") || can(me, "billing.fees.manage")
       ? [{ href: "/staff/fees", label: "Fees & categories" }]
       : []),

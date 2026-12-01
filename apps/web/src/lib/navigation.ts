@@ -15,3 +15,11 @@ export function safeNext(next: string | null | undefined, fallback = "/staff"): 
 export function goTo(url: string): void {
   window.location.assign(url);
 }
+
+/** After sign-in: the requested page if it is in the user's own area, else their home. */
+export function destinationFor(userType: "staff" | "member", next: string | null | undefined): string {
+  const home = userType === "member" ? "/portal" : "/staff";
+  const wanted = safeNext(next, home);
+  const otherArea = userType === "member" ? "/staff" : "/portal";
+  return wanted === otherArea || wanted.startsWith(`${otherArea}/`) ? home : wanted;
+}

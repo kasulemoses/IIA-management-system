@@ -35,6 +35,13 @@ from app.modules.membership.models import (
     MembershipPeriod,
     Organisation,
 )
+from app.modules.portal.models import (
+    Notice,
+    NoticeRead,
+    ProfileChangeRequest,
+    SupportMessage,
+    SupportRequest,
+)
 from app.modules.settings.models import DocumentSequence, OrganisationSettings
 
 __all__ = [
@@ -53,10 +60,13 @@ __all__ = [
     "MemberImport",
     "MembershipCategory",
     "MembershipPeriod",
+    "Notice",
+    "NoticeRead",
     "Organisation",
     "OrganisationSettings",
     "Payment",
     "PaymentAllocation",
+    "ProfileChangeRequest",
     "Receipt",
     "Registration",
     "Role",
@@ -65,6 +75,8 @@ __all__ = [
     "Sponsor",
     "StatementImport",
     "StatementLine",
+    "SupportMessage",
+    "SupportRequest",
     "TicketType",
     "User",
     "UserSession",

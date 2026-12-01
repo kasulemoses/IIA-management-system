@@ -410,6 +410,9 @@ export interface Member extends MemberSummary {
   created_at: string;
   periods: MembershipPeriod[];
   invoices: InvoiceSummary[];
+  portal_access: PortalAccessState;
+  portal_last_login_at: string | null;
+  pending_profile_change_id: string | null;
 }
 
 export interface StatusCount {
@@ -835,4 +838,190 @@ export interface AttendanceRow {
   days: string[];
   sessions: string[];
   first_check_in: string | null;
+}
+
+// --- Member portal -------------------------------------------------------------
+
+export type PortalAccessState = "none" | "invited" | "active" | "disabled";
+
+export interface PortalAccess {
+  state: PortalAccessState;
+  email: string | null;
+  last_login_at: string | null;
+}
+
+export type ChangeStatus = "pending" | "approved" | "rejected" | "withdrawn";
+
+export interface FieldChange {
+  field: string;
+  label: string;
+  from_value: string | null;
+  to_value: string | null;
+}
+
+export interface ProfileChange {
+  id: string;
+  member_id: string;
+  member_name: string;
+  status: ChangeStatus;
+  changes: FieldChange[];
+  note: string | null;
+  requested_at: string;
+  decided_by: UserRef | null;
+  decided_at: string | null;
+  decision_note: string | null;
+}
+
+export interface PortalProfile {
+  id: string;
+  iia_global_id: string | null;
+  title: string | null;
+  first_name: string;
+  last_name: string;
+  other_names: string | null;
+  full_name: string;
+  email: string | null;
+  phone: string | null;
+  alt_phone: string | null;
+  gender: string | null;
+  date_of_birth: string | null;
+  nationality: string | null;
+  national_id: string | null;
+  address: string | null;
+  district: string | null;
+  organisation: string | null;
+  employer_name: string | null;
+  job_title: string | null;
+  sector: string | null;
+  category: string | null;
+  first_joined_on: string | null;
+  newsletter_opt_in: boolean;
+  pending_change: ProfileChange | null;
+}
+
+export interface Standing {
+  status: MemberStatus;
+  label: string;
+  good_standing: boolean;
+  paid_through: string | null;
+  category: string | null;
+  iia_global_id: string | null;
+  member_since: string | null;
+  message: string;
+}
+
+export interface PortalTicket {
+  attendee_id: string;
+  name: string;
+  ticket_type: string;
+  code: string | null;
+  status: RegistrationStatus;
+}
+
+export interface PortalRegistration {
+  id: string;
+  reference: string;
+  status: RegistrationStatus;
+  is_booker: boolean;
+  event_id: string;
+  event_title: string;
+  event_slug: string;
+  starts_at: string;
+  ends_at: string;
+  is_past: boolean;
+  venue: string | null;
+  online_url: string | null;
+  total: string;
+  currency: string;
+  invoice_id: string | null;
+  invoice_number: string | null;
+  tickets: PortalTicket[];
+}
+
+export interface Notice {
+  id: string;
+  title: string;
+  body: string;
+  pinned: boolean;
+  published_at: string | null;
+  expires_at: string | null;
+  is_read: boolean;
+}
+
+export type NoticeAudience = "all_members" | "good_standing";
+
+export interface StaffNotice extends Notice {
+  audience: NoticeAudience;
+  state: "draft" | "scheduled" | "live" | "expired";
+  read_count: number;
+  created_by: UserRef | null;
+  updated_at: string;
+}
+
+export interface PortalOverview {
+  full_name: string;
+  first_name: string;
+  email: string | null;
+  standing: Standing;
+  outstanding: { count: number; amount: string; currency: string };
+  upcoming: PortalRegistration[];
+  notices: Notice[];
+  unread_notices: number;
+  open_support: number;
+  pending_change: boolean;
+  payment_instructions: string;
+}
+
+export interface PortalInvoice {
+  id: string;
+  number: string | null;
+  status: InvoiceStatus;
+  description: string;
+  issue_date: string | null;
+  due_date: string | null;
+  currency: string;
+  total: string;
+  amount_paid: string;
+  balance: string;
+  is_overdue: boolean;
+}
+
+export interface PortalPayment {
+  id: string;
+  received_on: string;
+  method: string;
+  amount: string;
+  currency: string;
+  external_reference: string | null;
+  receipt_number: string | null;
+  invoices: string[];
+}
+
+export type SupportCategory = "membership" | "billing" | "events" | "cpd" | "account" | "other";
+export type SupportStatus = "open" | "answered" | "closed";
+
+export interface SupportSummary {
+  id: string;
+  reference: string;
+  subject: string;
+  category: SupportCategory;
+  status: SupportStatus;
+  member_id: string;
+  member_name: string;
+  created_at: string;
+  last_message_at: string;
+  message_count: number;
+}
+
+export interface SupportMessage {
+  id: string;
+  from_staff: boolean;
+  author_name: string;
+  body: string;
+  created_at: string;
+}
+
+export interface SupportThread extends SupportSummary {
+  messages: SupportMessage[];
+  closed_at: string | null;
 }

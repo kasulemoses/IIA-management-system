@@ -220,6 +220,22 @@ def _check_unique(db: Session, member: Member) -> None:
             )
 
 
+def _sync_login(db: Session, member: Member) -> None:
+    """A member's portal login uses the member record's email and name."""
+    user = db.get(User, member.user_id) if member.user_id else None
+    if user is None:
+        return
+    if not member.email:
+        raise BusinessRuleError(
+            "This member signs in to the portal with their email, so it can't be removed."
+        )
+    if user.email.lower() != member.email.lower():
+        if db.scalar(select(User.id).where(User.email == member.email, User.id != user.id)):
+            raise ConflictError(f"{member.email} is already used by another login.")
+        user.email = member.email
+    user.full_name = member.full_name
+
+
 def _check_references(db: Session, member: Member) -> None:
     if member.category_id and db.get(MembershipCategory, member.category_id) is None:
         raise BusinessRuleError("That membership category does not exist.")
@@ -271,6 +287,7 @@ def update_member(
     member.full_name = compose_full_name(member)
     _check_references(db, member)
     _check_unique(db, member)
+    _sync_login(db, member)
     diff = audit.diff(before, changes)
     if diff:
         audit.record(

@@ -41,11 +41,16 @@ VerifiedSession = Annotated[AuthContext, Depends(get_verified_session)]
 
 
 def get_principal(ctx: AnySession, db: DbSession) -> Principal:
-    """A fully signed-in user (password + two-step verification done)."""
+    """A fully signed-in staff user (password + two-step verification done).
+
+    Member accounts use the portal's own dependency and never reach staff routes.
+    """
     if ctx.state == SessionState.MFA_REQUIRED:
         raise AuthenticationError("Enter your verification code to continue.")
     if ctx.state == SessionState.MFA_SETUP_REQUIRED:
         raise PermissionDeniedError("Set up two-step verification to continue.")
+    if not ctx.user.is_staff:
+        raise PermissionDeniedError("This area is for IIA Uganda staff.")
     return Principal(
         user=ctx.user, session=ctx.session, permissions=effective_permissions(db, ctx.user.id)
     )

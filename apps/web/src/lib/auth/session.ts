@@ -29,7 +29,16 @@ export async function requireStaff(): Promise<Me> {
   if (!me) redirect("/login");
   if (me.session_state === "mfa_required") redirect("/login/verify");
   if (me.session_state === "mfa_setup_required") redirect("/setup-2fa");
-  if (me.user.user_type !== "staff") redirect("/");
+  if (me.user.user_type !== "staff") redirect("/portal");
+  return me;
+}
+
+/** For member portal pages: a signed-in member, or a redirect. */
+export async function requireMember(): Promise<Me> {
+  const me = await getMe();
+  if (!me) redirect("/login?next=/portal");
+  if (me.session_state === "mfa_required") redirect("/login/verify?next=/portal");
+  if (me.user.user_type !== "member") redirect("/staff");
   return me;
 }
 

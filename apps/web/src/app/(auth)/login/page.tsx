@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Sign in" };
 
 export default function LoginPage() {
   return (
-    <AuthCard title="Sign in" description="Staff access to the IIA Uganda management system.">
+    <AuthCard title="Sign in" description="Members and staff of IIA Uganda.">
       <Suspense>
         <LoginForm />
       </Suspense>

@@ -52,6 +52,8 @@ from app.modules.membership.schemas import (
     StatusCount,
 )
 from app.modules.membership.status import LABELS, MemberStatus, derive
+from app.modules.portal import accounts
+from app.modules.portal.service import pending_change
 from app.modules.settings.service import get_org, membership_year_for
 
 router = APIRouter(tags=["members"])
@@ -132,6 +134,8 @@ def _periods(db: DbSession, periods: Sequence[MembershipPeriod]) -> list[PeriodO
 def _detail(db: DbSession, member: Member) -> MemberOut:
     summary = _summaries(db, [member])[0]
     org = db.get(Organisation, member.organisation_id) if member.organisation_id else None
+    login = accounts.login_for(db, member)
+    pending = pending_change(db, member.id)
     invoices = list(
         db.scalars(
             select(Invoice)
@@ -165,6 +169,9 @@ def _detail(db: DbSession, member: Member) -> MemberOut:
         created_at=member.created_at,
         periods=_periods(db, member_service.list_periods(db, member.id)),
         invoices=invoice_summaries(invoices),
+        portal_access=accounts.access_state(login),
+        portal_last_login_at=login.last_login_at if login else None,
+        pending_profile_change_id=pending.id if pending else None,
     )
 
 

@@ -10,11 +10,11 @@ import { Field, Input } from "@/components/ui/field";
 import { apiFetch } from "@/lib/api/client";
 import type { Me } from "@/lib/api/types";
 import { errorMessage } from "@/lib/errors";
-import { goTo, safeNext } from "@/lib/navigation";
+import { destinationFor, goTo } from "@/lib/navigation";
 
 export function LoginForm() {
   const params = useSearchParams();
-  const next = safeNext(params.get("next"));
+  const requested = params.get("next");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -28,6 +28,7 @@ export function LoginForm() {
         method: "POST",
         json: { email: form.get("email"), password: form.get("password") },
       });
+      const next = destinationFor(me.user.user_type, requested);
       const qs = `?next=${encodeURIComponent(next)}`;
       if (me.session_state === "mfa_required") goTo(`/login/verify${qs}`);
       else if (me.session_state === "mfa_setup_required") goTo(`/setup-2fa${qs}`);
@@ -59,6 +60,12 @@ export function LoginForm() {
       <p className="text-center text-sm">
         <Link href="/forgot-password" className="text-brand-700 hover:underline">
           Forgot your password?
+        </Link>
+      </p>
+      <p className="border-t border-border pt-4 text-center text-sm text-fg-muted">
+        IIA Uganda member signing in for the first time?{" "}
+        <Link href="/activate" className="font-medium text-brand-700 hover:underline">
+          Activate your account
         </Link>
       </p>
     </form>

@@ -33,9 +33,10 @@ async function MembersContent(props: PageProps<"/staff/members">) {
   const qs = new URLSearchParams({ page: String(page), page_size: "25" });
   if (q) qs.set("q", q);
   if (status) qs.set("status", status);
-  const [data, counts] = await Promise.all([
+  const [data, counts, changes] = await Promise.all([
     serverFetch<Page<MemberSummary>>(`/members?${qs.toString()}`),
     serverFetch<StatusCount[]>("/members/status-counts"),
+    serverFetch<Page<unknown>>("/profile-changes?status=pending&page_size=1"),
   ]);
   const total = counts.reduce((s, c) => s + c.count, 0);
   const exportQs = new URLSearchParams();
@@ -55,6 +56,9 @@ async function MembersContent(props: PageProps<"/staff/members">) {
         description="Standing is worked out from paid membership years and today's date."
         actions={
           <>
+            <Link href="/staff/members/changes" className={buttonClasses("secondary")}>
+              Profile changes{changes.total > 0 && ` (${changes.total})`}
+            </Link>
             <a href={`/api/v1/members/export.csv?${exportQs.toString()}`} className={buttonClasses("secondary")}>
               Export CSV
             </a>

@@ -13,15 +13,18 @@ export function SiteHeader() {
           </span>
           <span className="leading-tight">
             <span className="block text-sm font-semibold text-fg">IIA Uganda</span>
-            <span className="block text-xs text-fg-muted">Institute of Internal Auditors</span>
+            <span className="hidden text-xs text-fg-muted sm:block">Institute of Internal Auditors</span>
           </span>
         </Link>
-        <nav className="flex items-center gap-5 text-sm font-medium">
+        <nav className="flex items-center gap-3 text-sm font-medium whitespace-nowrap sm:gap-5">
           <Link href="/events" className="text-fg hover:text-brand-700">
             Events
           </Link>
+          <Link href="/portal" className="text-fg hover:text-brand-700">
+            Member portal
+          </Link>
           <Link href="/staff" className="text-brand-700 hover:underline">
-            Staff portal
+            Staff
           </Link>
         </nav>
       </div>
