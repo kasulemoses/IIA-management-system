@@ -8,6 +8,16 @@
 
 The browser only talks to the web app. The web app forwards `/api/v1/*` to the API (`API_URL`), so session cookies stay first-party and no CORS setup is needed.
 
+## Current deployment
+
+| Piece | Address |
+|---|---|
+| Web app (Vercel) | https://iia-management-system.vercel.app |
+| API through the web app | https://iia-management-system.vercel.app/api/v1/health |
+| API's own Railway domain | Railway → API service → **Settings → Networking** (the web app's `API_URL` points at it) |
+
+Use the web app's address for checks: it goes through the same path as real users.
+
 ## 1. Railway: API service
 
 The repository is a monorepo, so Railway must be told where the API lives. Without this, the build fails because the repo root has no app.
@@ -51,14 +61,14 @@ In the API service, under **Variables**:
 | `PORT` | `8080`: must match the port shown under the service's public domain |
 | `ENVIRONMENT` | `production` |
 | `SECRET_KEY` | Output of `python3 -c "import secrets; print(secrets.token_urlsafe(48))"`. **Keep it safe and never change it**: it encrypts two-step verification secrets |
-| `WEB_BASE_URL` | The web app's public URL, e.g. `https://iia-uganda.vercel.app` (used in email links) |
+| `WEB_BASE_URL` | The web app's public URL, e.g. `https://<project>.vercel.app` (used in email links) |
 | `CORS_ORIGINS` | Same as `WEB_BASE_URL` |
 | `EMAIL_BACKEND` | `console` until SMTP details are available, then `smtp` |
 | `EMAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_USE_TLS` | When email is set up |
 
 The app refuses to start in production without a proper `SECRET_KEY`. That's deliberate.
 
-Then go to **Settings → Networking → Generate Domain** to get the API's public URL, e.g. `https://iia-api-production.up.railway.app`. Check that `https://<that domain>/api/v1/health/ready` reports the database as `ok`.
+Then go to **Settings → Networking → Generate Domain** to get the API's public URL, such as `https://<service>-production.up.railway.app`. Check that `https://<that domain>/api/v1/health/ready` reports the database as `ok`.
 
 ## 4. Web app (Vercel)
 
@@ -95,6 +105,6 @@ Set `WEB_BASE_URL` first, so the link points at the web app rather than `localho
 
 - [ ] `/api/v1/health/ready` returns `{"status":"ok","database":"ok"}`
 - [ ] Signing in sets a cookie marked `Secure` (production does this automatically)
-- [ ] Organisation settings filled in (TIN, address, payment instructions)
+- [ ] Organisation settings filled in (TIN, address, payment instructions, and the email that receives member profile changes and support requests)
 - [ ] Joining fee confirmed with IIA Uganda (50,000 or 500,000)
 - [ ] Railway Postgres backups enabled
