@@ -44,7 +44,9 @@ from app.modules.portal.models import (
     SupportMessage,
     SupportRequest,
 )
+from app.modules.renewals.models import RenewalReminder
 from app.modules.settings.models import DocumentSequence, OrganisationSettings
+from app.modules.standing.models import GoodStandingLetter
 
 __all__ = [
     "ActionToken",
@@ -58,6 +60,7 @@ __all__ = [
     "DocumentSequence",
     "Event",
     "EventSession",
+    "GoodStandingLetter",
     "Invoice",
     "InvoiceLine",
     "Member",
@@ -73,6 +76,7 @@ __all__ = [
     "ProfileChangeRequest",
     "Receipt",
     "Registration",
+    "RenewalReminder",
     "Role",
     "RoleGrant",
     "Speaker",

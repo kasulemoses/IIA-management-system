@@ -14,6 +14,7 @@ import { formatMoney } from "@/lib/money";
 
 import { PageSkeleton } from "../staff/page-skeleton";
 import { MemberStatusBadge, RegistrationStatusBadge } from "../staff/status-badges";
+import { RenewBox } from "./renew-box";
 
 export const metadata: Metadata = { title: "Member portal" };
 
@@ -72,6 +73,7 @@ async function DashboardContent() {
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold tracking-tight">Welcome, {o.first_name}</h1>
       <StandingCard s={o.standing} name={o.full_name} />
+      {o.renewal && <RenewBox renewal={o.renewal} instructions={o.payment_instructions} />}
 
       {o.pending_change && (
         <Alert tone="info">

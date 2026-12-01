@@ -190,6 +190,7 @@ def profile(db: Session, member: Member) -> PortalProfile:
         first_joined_on=member.first_joined_on,
         newsletter_opt_in=member.newsletter_opt_in,
         pending_change=present_changes(db, [pending])[0] if pending else None,
+        lifecycle=member.lifecycle,
     )
 
 

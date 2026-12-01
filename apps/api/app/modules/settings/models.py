@@ -3,6 +3,7 @@
 from datetime import datetime
 
 from sqlalchemy import Boolean, CheckConstraint, DateTime, Integer, String, Text, func
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
@@ -43,6 +44,17 @@ class OrganisationSettings(Base):
     grace_period_days: Mapped[int] = mapped_column(Integer, default=30, server_default="30")
     # Lapsed for longer than this: the member pays the reactivation fee (questionnaire 5.7).
     reactivation_after_years: Mapped[int] = mapped_column(Integer, default=2, server_default="2")
+    # Renewal reminders: days before the paid-up date (negative = days after it).
+    renewal_reminder_days: Mapped[list[int]] = mapped_column(
+        ARRAY(Integer),
+        default=lambda: [60, 30, 14, 7, 0, -30],
+        server_default="{60,30,14,7,0,-30}",
+    )
+    # Who signs letters of good standing.
+    letter_signatory_name: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    letter_signatory_title: Mapped[str] = mapped_column(
+        String(200), default="Chief Executive Officer", server_default="Chief Executive Officer"
+    )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )

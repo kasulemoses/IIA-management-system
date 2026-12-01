@@ -120,6 +120,7 @@ class PortalProfile(BaseModel):
     first_joined_on: date | None
     newsletter_opt_in: bool
     pending_change: ProfileChangeOut | None
+    lifecycle: str = "member"
 
 
 # --- Dashboard ------------------------------------------------------------------
@@ -181,6 +182,14 @@ class NoticeOut(BaseModel):
     is_read: bool = False
 
 
+class RenewalInfo(BaseModel):
+    year_label: str
+    invoice_id: uuid.UUID | None
+    invoice_number: str | None
+    balance: Decimal | None
+    currency: str
+
+
 class Overview(BaseModel):
     full_name: str
     first_name: str
@@ -193,6 +202,8 @@ class Overview(BaseModel):
     open_support: int
     pending_change: bool
     payment_instructions: str
+    renewal: RenewalInfo | None = None
+    lifecycle: str = "member"
 
 
 # --- Billing --------------------------------------------------------------------

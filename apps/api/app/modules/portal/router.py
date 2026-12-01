@@ -21,6 +21,7 @@ from app.modules.identity.principal import Principal
 from app.modules.identity.service import SessionState
 from app.modules.membership import member_service
 from app.modules.membership.models import Lifecycle, Member
+from app.modules.membership.status import MemberStatus
 from app.modules.portal import accounts, service
 from app.modules.portal.models import ChangeStatus, Notice, ProfileChangeRequest, SupportStatus
 from app.modules.portal.schemas import (
@@ -40,6 +41,7 @@ from app.modules.portal.schemas import (
     ProfileChangeIn,
     ProfileChangeOut,
     RejectIn,
+    RenewalInfo,
     StaffNoticeOut,
     StaffReplyIn,
     SupportIn,
@@ -47,7 +49,8 @@ from app.modules.portal.schemas import (
     SupportReplyIn,
     SupportSummary,
 )
-from app.modules.settings.service import get_org
+from app.modules.renewals import service as renewals
+from app.modules.settings.service import get_org, local_today
 
 Meta = Annotated[RequestMeta, Depends(get_request_meta)]
 Sender = Annotated[EmailSender, Depends(get_email_sender)]
@@ -121,6 +124,32 @@ def overview(me: Me, db: DbSession) -> Overview:
         open_support=counts[SupportStatus.OPEN] + counts[SupportStatus.ANSWERED],
         pending_change=service.pending_change(db, m.id) is not None,
         payment_instructions=get_org(db).payment_instructions,
+        renewal=_renewal(db, m, standing.status),
+        lifecycle=m.lifecycle,
+    )
+
+
+RENEWAL_NOTICE_DAYS = 60
+
+
+def _renewal(db: DbSession, member: Member, status: MemberStatus) -> RenewalInfo | None:
+    """What to renew, shown when the year is ending, has ended, or an invoice is waiting."""
+    if member.lifecycle != Lifecycle.MEMBER or status == MemberStatus.NEVER_PAID:
+        return None
+    year = renewals.next_year_for(db, member)
+    invoice = renewals.open_invoice_for(db, member.id, year)
+    soon = (
+        member.paid_through is not None
+        and (member.paid_through - local_today()).days <= RENEWAL_NOTICE_DAYS
+    )
+    if invoice is None and not soon:
+        return None
+    return RenewalInfo(
+        year_label=year.label,
+        invoice_id=invoice.id if invoice else None,
+        invoice_number=invoice.number if invoice else None,
+        balance=invoice.balance if invoice else None,
+        currency=get_org(db).currency,
     )
 
 

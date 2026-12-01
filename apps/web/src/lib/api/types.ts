@@ -151,6 +151,9 @@ export interface Organisation {
   invoice_footer: string;
   payments_require_second_person: boolean;
   grace_period_days: number;
+  renewal_reminder_days: number[];
+  letter_signatory_name: string;
+  letter_signatory_title: string;
   reactivation_after_years: number;
   updated_at: string;
 }
@@ -897,6 +900,7 @@ export interface PortalProfile {
   first_joined_on: string | null;
   newsletter_opt_in: boolean;
   pending_change: ProfileChange | null;
+  lifecycle: Lifecycle;
 }
 
 export interface Standing {
@@ -970,6 +974,8 @@ export interface PortalOverview {
   open_support: number;
   pending_change: boolean;
   payment_instructions: string;
+  renewal: RenewalInfo | null;
+  lifecycle: Lifecycle;
 }
 
 export interface PortalInvoice {
@@ -1168,4 +1174,100 @@ export interface ApplicationCounts {
   overdue: number;
   awaiting_global_id: number;
   awaiting_export: number;
+}
+
+// --- Renewals, card, verification, letters -----------------------------------------
+
+export interface YearRef {
+  label: string;
+  start: string;
+  end: string;
+}
+
+export interface RenewalOverview {
+  year: YearRef;
+  next_year: YearRef;
+  members: number;
+  paid: number;
+  invoiced_unpaid: number;
+  not_billed: number;
+  no_category: number;
+  reminder_days: number[];
+  reminders_due_today: number;
+}
+
+export interface BulkPreview {
+  year: YearRef;
+  to_bill: number;
+  by_status: Record<string, number>;
+  already_billed: number;
+  no_category: number;
+  other_status: number;
+  sample: string[];
+}
+
+export interface BulkResult {
+  billed: { member_id: string; member_name: string; invoice_number: string | null; total: string; notes: string[] }[];
+  failed: { member_id: string; member_name: string; reason: string }[];
+  remaining: number;
+}
+
+export interface DueReminder {
+  member_id: string;
+  member_name: string;
+  email: string | null;
+  paid_through: string | null;
+  when: string;
+}
+
+export interface RenewalInfo {
+  year_label: string;
+  invoice_id: string | null;
+  invoice_number: string | null;
+  balance: string | null;
+  currency: string;
+}
+
+export interface Verification {
+  name: string;
+  membership_number: string | null;
+  status: MemberStatus;
+  status_label: string;
+  good_standing: boolean;
+  checked_at: string;
+}
+
+export interface LetterCheck {
+  number: string;
+  member_name: string;
+  issued_on: string | null;
+  valid_until: string | null;
+  status: "issued" | "cancelled" | "pending_payment";
+  currently_valid: boolean;
+  member_status_label: string;
+}
+
+export interface GoodStandingLetter {
+  id: string;
+  number: string;
+  status: "pending_payment" | "issued" | "cancelled";
+  addressed_to: string | null;
+  purpose: string | null;
+  invoice_id: string | null;
+  issued_at: string | null;
+  valid_until: string | null;
+  created_at: string;
+  verify_url: string;
+}
+
+export interface MembershipCard {
+  full_name: string;
+  membership_number: string | null;
+  category: string | null;
+  status: MemberStatus;
+  status_label: string;
+  good_standing: boolean;
+  paid_through: string | null;
+  verify_url: string;
+  has_photo: boolean;
 }

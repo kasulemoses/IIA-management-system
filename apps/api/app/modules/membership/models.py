@@ -140,6 +140,10 @@ class Member(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     notes: Mapped[str | None] = mapped_column(Text)
     # Member-portal login (Phase 6).
     user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"), unique=True)
+    # Random code behind the QR on the membership card (public verification page).
+    verify_code: Mapped[str | None] = mapped_column(String(16), unique=True)
+    # Passport photo, e.g. carried over from the membership application.
+    photo_file_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stored_files.id"))
     created_by_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
 
 

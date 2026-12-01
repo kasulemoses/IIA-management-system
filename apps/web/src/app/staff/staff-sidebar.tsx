@@ -13,6 +13,7 @@ export async function StaffSidebar() {
     ...(can(me, "members.read")
       ? [
           { href: "/staff/members", label: "Members" },
+          { href: "/staff/renewals", label: "Renewals" },
           { href: "/staff/organisations", label: "Organisations" },
         ]
       : []),

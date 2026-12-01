@@ -10,7 +10,7 @@ import { NoAccess, PageHeader } from "@/components/ui/page-header";
 import { Table, Td, Th } from "@/components/ui/table";
 import { ApiError } from "@/lib/api/errors";
 import { serverFetch } from "@/lib/api/server";
-import type { Member } from "@/lib/api/types";
+import type { GoodStandingLetter, Member } from "@/lib/api/types";
 import { can, requireStaff } from "@/lib/auth/session";
 import { formatDate } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
@@ -18,6 +18,7 @@ import { formatMoney } from "@/lib/money";
 import { PageSkeleton } from "../../page-skeleton";
 import { InvoiceStatusBadge, MemberStatusBadge } from "../../status-badges";
 import { MemberActions } from "./member-actions";
+import { MemberLetters } from "./member-letters";
 import { PortalCard } from "./portal-card";
 
 export const metadata: Metadata = { title: "Member" };
@@ -30,8 +31,12 @@ async function MemberContent(props: PageProps<"/staff/members/[id]">) {
   if (!can(me, "members.read")) return <NoAccess />;
   const { id } = await props.params;
   let m: Member;
+  let letters: GoodStandingLetter[];
   try {
-    m = await serverFetch<Member>(`/members/${id}`);
+    [m, letters] = await Promise.all([
+      serverFetch<Member>(`/members/${id}`),
+      serverFetch<GoodStandingLetter[]>(`/members/${id}/letters`),
+    ]);
   } catch (error) {
     if (error instanceof ApiError && [404, 422].includes(error.status)) notFound();
     throw error;
@@ -172,6 +177,7 @@ async function MemberContent(props: PageProps<"/staff/members/[id]">) {
             canManage={can(me, "members.manage")}
           />
           <PortalCard member={m} canManage={can(me, "members.manage")} />
+          <MemberLetters memberId={m.id} letters={letters} canManage={can(me, "members.manage")} />
           <Card>
             <CardTitle>Details</CardTitle>
             <dl className="mt-3 space-y-2 text-sm">

@@ -19,11 +19,13 @@ from app.core.config import Settings, get_settings
 from app.core.db import get_sessionmaker
 from app.core.email import EmailSender, get_email_sender
 from app.core.permissions import SystemRole
+from app.core.request_meta import RequestMeta
 from app.modules.access.service import bootstrap_grant
 from app.modules.audit import service as audit
 from app.modules.identity import emails
 from app.modules.identity.models import TokenPurpose, User, UserType
 from app.modules.identity.service import issue_token
+from app.modules.renewals import service as renewals
 
 
 class SetupError(Exception):
@@ -102,6 +104,12 @@ def main(argv: list[str] | None = None) -> int:
         help="Issue a new set-password link for a staff member (old links stop working)",
     )
     invite.add_argument("--email", required=True)
+    reminders = sub.add_parser(
+        "renewal-reminders",
+        aliases=["renewal_reminders"],
+        help="Email the renewal reminders due today (safe to run more than once a day)",
+    )
+    reminders.add_argument("--dry-run", action="store_true", help="List them without sending")
     args = parser.parse_args(argv)
 
     if args.command in {"create-admin", "create_admin"}:
@@ -127,6 +135,21 @@ def main(argv: list[str] | None = None) -> int:
             print(exc, file=sys.stderr)
             return 1
         print(f"New set-password link (valid {settings.invite_token_hours} hours):\n{link}")
+        return 0
+    if args.command in {"renewal-reminders", "renewal_reminders"}:
+        settings = get_settings()
+        with get_sessionmaker()() as db, db.begin():
+            due = renewals.send_reminders(
+                db,
+                settings=settings,
+                sender=get_email_sender(),
+                meta=RequestMeta(),
+                dry_run=args.dry_run,
+            )
+        verb = "Would send" if args.dry_run else "Sent"
+        print(f"{verb} {len(due)} renewal reminder(s).")
+        for r in due:
+            print(f"  {r.member.full_name} <{r.member.email}>: {renewals.describe(r)}")
         return 0
     return 2
 

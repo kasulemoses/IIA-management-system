@@ -94,6 +94,23 @@ Set `WEB_BASE_URL` first, so the link points at the web app rather than `localho
 
 **Create a second administrator the same way** (run `create-admin` again with another person's email). Approvals follow the two-person rule: nobody can approve their own request. Finance officer, Management and administrator roles, price changes and invoice voids all need approval, so with only one administrator they can never be granted or done. Staff & roles shows a warning while fewer than two people can approve.
 
+## Daily renewal reminders (Railway cron)
+
+Reminders are sent by a command that is safe to run more than once a day:
+
+```bash
+python -m app.cli renewal-reminders
+```
+
+To run it every day, add a second service in the Railway project from the same repository, with **Root Directory** `/apps/api`, the same variables as the API service (at least `DATABASE_URL`, `SECRET_KEY`, `ENVIRONMENT`, `WEB_BASE_URL` and the email settings), and under **Settings → Deploy**:
+
+| Setting | Value |
+|---|---|
+| Custom start command | `python -m app.cli renewal-reminders` |
+| Cron schedule | `0 6 * * *` (06:00 UTC = 09:00 in Kampala) |
+
+Until that is set up, staff can send the day's reminders from **Renewals → Send now**. Add `--dry-run` to see who would get one without sending.
+
 ## Before go-live: clear the test data
 
 Production was tested end to end with records named **TEST** (a member, an invoice, a payment, an event, a booking, a notice and a support request). Invoice, receipt, booking and support numbers can't be reused and the activity log can't be edited, so start real use from an empty database:
@@ -126,4 +143,6 @@ Production was tested end to end with records named **TEST** (a member, an invoi
 - [ ] Joining fee confirmed with IIA Uganda (50,000 or 500,000)
 - [ ] Railway Postgres backups enabled
 - [ ] At least two people can approve requests (no warning on Staff & roles)
+- [ ] Daily renewal-reminder job scheduled (or staff know to press Send now)
+- [ ] Letter of good standing: fee set and activated in Fees & categories, signatory set in Settings
 - [ ] Test data cleared (see "Before go-live: clear the test data")

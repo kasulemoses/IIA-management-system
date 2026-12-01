@@ -46,6 +46,13 @@ export function SettingsForm({ org }: { org: Organisation }) {
           payments_require_second_person: f.get("payments_require_second_person") === "on",
           grace_period_days: Number(f.get("grace_period_days")),
           reactivation_after_years: Number(f.get("reactivation_after_years")),
+          renewal_reminder_days: String(f.get("renewal_reminder_days") ?? "")
+            .split(",")
+            .map((d) => d.trim())
+            .filter(Boolean)
+            .map(Number),
+          letter_signatory_name: text("letter_signatory_name"),
+          letter_signatory_title: text("letter_signatory_title"),
         },
       });
       return true;
@@ -149,6 +156,26 @@ export function SettingsForm({ org }: { org: Organisation }) {
             hint="Lapsed longer than this: the renewal invoice adds the reactivation fee."
           >
             <Input id="reactivation_after_years" name="reactivation_after_years" type="number" min="1" max="10" defaultValue={org.reactivation_after_years} />
+          </Field>
+          <div className="sm:col-span-2">
+            <Field
+              label="Renewal reminders (days before the year ends)"
+              htmlFor="renewal_reminder_days"
+              hint="Comma-separated. Use 0 for the last day and negative numbers for days after it, e.g. 60, 30, 14, 7, 0, -30."
+            >
+              <Input id="renewal_reminder_days" name="renewal_reminder_days" defaultValue={org.renewal_reminder_days.join(", ")} />
+            </Field>
+          </div>
+        </div>
+      </Card>
+      <Card>
+        <CardTitle>Letters of good standing</CardTitle>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <Field label="Signed by (name)" htmlFor="letter_signatory_name">
+            <Input id="letter_signatory_name" name="letter_signatory_name" defaultValue={org.letter_signatory_name} />
+          </Field>
+          <Field label="Their title" htmlFor="letter_signatory_title">
+            <Input id="letter_signatory_title" name="letter_signatory_title" defaultValue={org.letter_signatory_title} />
           </Field>
         </div>
       </Card>

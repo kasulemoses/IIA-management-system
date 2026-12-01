@@ -788,6 +788,9 @@ def approve(
         source="application",
     )
     app.member_id = member.id
+    photo = next((f for d, f in documents(db, app.id) if d.kind == DocumentKind.PHOTO), None)
+    if photo is not None:
+        member.photo_file_id = photo.id
     app.status = ApplicationStatus.APPROVED
     app.decided_at = utcnow()
     app.decided_by_id = actor.user.id

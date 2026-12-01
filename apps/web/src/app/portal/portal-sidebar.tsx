@@ -18,6 +18,7 @@ export async function PortalSidebar() {
           { href: "/portal/profile", label: "My profile" },
           { href: "/portal/billing", label: "Invoices & receipts" },
           { href: "/portal/events", label: "Events & tickets" },
+          { href: "/portal/card", label: "Card & letters" },
           { href: "/portal/notices", label: "Notices", count: overview?.unread_notices },
           { href: "/portal/support", label: "Help & support" },
         ]}

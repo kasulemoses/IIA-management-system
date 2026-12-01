@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
 class OrganisationOut(BaseModel):
@@ -23,6 +23,9 @@ class OrganisationOut(BaseModel):
     payments_require_second_person: bool
     grace_period_days: int
     reactivation_after_years: int
+    renewal_reminder_days: list[int]
+    letter_signatory_name: str
+    letter_signatory_title: str
     updated_at: datetime
 
 
@@ -47,6 +50,18 @@ class OrganisationUpdate(BaseModel):
     payments_require_second_person: bool | None = None
     grace_period_days: int | None = Field(default=None, ge=0, le=365)
     reactivation_after_years: int | None = Field(default=None, ge=1, le=10)
+    renewal_reminder_days: list[int] | None = Field(default=None, max_length=10)
+    letter_signatory_name: str | None = Field(default=None, max_length=200)
+    letter_signatory_title: str | None = Field(default=None, max_length=200)
+
+    @field_validator("renewal_reminder_days")
+    @classmethod
+    def _reminder_days(cls, value: list[int] | None) -> list[int] | None:
+        if value is None:
+            return None
+        if any(d < -365 or d > 365 for d in value):
+            raise ValueError("Reminder days must be between -365 and 365.")
+        return sorted(set(value), reverse=True)
 
 
 class MembershipYearOut(BaseModel):
