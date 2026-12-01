@@ -16,11 +16,15 @@ export const metadata: Metadata = { title: "Staff dashboard" };
 
 async function StaffDashboardContent() {
   const me = await requireStaff();
-  const [pending, staff] = await Promise.all([
+  const [pending, staff, support, changes] = await Promise.all([
     can(me, "approvals.read")
       ? serverFetch<Page<Approval>>("/approvals?status=pending&page_size=5")
       : null,
     can(me, "staff.users.read") ? serverFetch<Page<StaffUser>>("/staff/users?page_size=1") : null,
+    can(me, "support.manage") ? serverFetch<Record<string, number>>("/support-requests/counts") : null,
+    can(me, "members.read")
+      ? serverFetch<Page<unknown>>("/profile-changes?status=pending&page_size=1")
+      : null,
   ]);
   const awaitingMe = pending?.items.filter((a) => a.requested_by.id !== me.user.id) ?? [];
 
@@ -77,12 +81,32 @@ async function StaffDashboardContent() {
             </Link>
           </Card>
         )}
-        <Card>
-          <CardTitle>Coming next</CardTitle>
-          <CardDescription>
-            Membership, billing and events appear here as each phase is delivered.
-          </CardDescription>
-        </Card>
+        {(support || changes) && (
+          <Card>
+            <CardTitle>Member requests</CardTitle>
+            <ul className="mt-3 space-y-2 text-sm">
+              {support && (
+                <li className="flex justify-between gap-3">
+                  <Link href="/staff/support" className="text-brand-700 hover:underline">
+                    Support requests needing a reply
+                  </Link>
+                  <span className="font-semibold tabular-nums">{support.open ?? 0}</span>
+                </li>
+              )}
+              {changes && (
+                <li className="flex justify-between gap-3">
+                  <Link href="/staff/members/changes" className="text-brand-700 hover:underline">
+                    Profile changes to review
+                  </Link>
+                  <span className="font-semibold tabular-nums">{changes.total}</span>
+                </li>
+              )}
+            </ul>
+            <CardDescription className="mt-3">
+              Membership, finance and event figures arrive with the reports phase.
+            </CardDescription>
+          </Card>
+        )}
       </div>
     </>
   );

@@ -16,10 +16,12 @@ export function PaymentActions({
   payment,
   currentUserId,
   openInvoices,
+  secondPersonRequired,
 }: {
   payment: Payment;
   currentUserId: string;
   openInvoices: InvoiceSummary[];
+  secondPersonRequired: boolean;
 }) {
   const { run, pending, error } = useMutation();
   const [notice, setNotice] = useState<string | null>(null);
@@ -27,6 +29,7 @@ export function PaymentActions({
   const [creditAmount, setCreditAmount] = useState(String(Number(payment.unallocated)));
   const base = `/billing/payments/${payment.id}`;
   const recordedByMe = payment.recorded_by?.id === currentUserId;
+  const mustLeaveToSomeoneElse = recordedByMe && payment.source === "manual" && secondPersonRequired;
 
   if (payment.status === "rejected" || payment.status === "reversed") return null;
 
@@ -39,18 +42,19 @@ export function PaymentActions({
 
         {payment.status === "pending" && (
           <>
-            {recordedByMe && payment.source === "manual" && (
+            {mustLeaveToSomeoneElse ? (
               <p className="text-sm text-fg-muted">
-                You recorded this payment. If the second-person rule is on, another finance officer must confirm it.
+                You recorded this payment, so another finance officer must confirm it and issue the receipt.
               </p>
+            ) : (
+              <Button
+                className="w-full"
+                disabled={pending}
+                onClick={() => run(() => apiFetch(`${base}/confirm`, { method: "POST" }))}
+              >
+                Confirm &amp; issue receipt
+              </Button>
             )}
-            <Button
-              className="w-full"
-              disabled={pending}
-              onClick={() => run(() => apiFetch(`${base}/confirm`, { method: "POST" }))}
-            >
-              Confirm &amp; issue receipt
-            </Button>
             <Button
               variant="secondary"
               className="w-full"

@@ -92,6 +92,21 @@ python -m app.cli create-admin --email admin@your-domain --name "Full Name"
 
 Set `WEB_BASE_URL` first, so the link points at the web app rather than `localhost`. The command prints a one-time link to set the password (valid 72 hours). Lost the link, or it expired? Run `python -m app.cli invite-link --email admin@your-domain` for a new one. Open it, set the password, then enrol in two-step verification. Invite all other staff from **Staff & roles**.
 
+## Before go-live: clear the test data
+
+Production was tested end to end with records named **TEST** (a member, an invoice, a payment, an event, a booking, a notice and a support request). Invoice, receipt, booking and support numbers can't be reused and the activity log can't be edited, so start real use from an empty database:
+
+1. Railway → **Postgres** → **Data** (or `railway connect Postgres`), and run:
+   ```sql
+   DROP SCHEMA public CASCADE;
+   CREATE SCHEMA public;
+   ```
+   This deletes **everything**, including staff accounts. Only do it before real data exists.
+2. Railway → API service → **Redeploy** the active deployment. The pre-deploy step (`alembic upgrade head`) rebuilds the tables and the built-in roles, the Professional category and the fee catalog.
+3. Create the first administrator again (section 5) and set up two-step verification. Your authenticator app's old "IIA Uganda" entry stops working; delete it.
+4. Fill in **Settings** again: TIN, address, phone, the email that receives member profile changes and support requests, and payment instructions (shown to members on invoices and in the portal).
+5. Numbering then starts at `INV-<year>-000001`, `RCT-…`, `REG-…` and `SUP-…`.
+
 ## Troubleshooting
 
 | Symptom | Cause and fix |
@@ -108,3 +123,4 @@ Set `WEB_BASE_URL` first, so the link points at the web app rather than `localho
 - [ ] Organisation settings filled in (TIN, address, payment instructions, and the email that receives member profile changes and support requests)
 - [ ] Joining fee confirmed with IIA Uganda (50,000 or 500,000)
 - [ ] Railway Postgres backups enabled
+- [ ] Test data cleared (see "Before go-live: clear the test data")

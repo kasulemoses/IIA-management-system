@@ -114,8 +114,8 @@ export function LiveStats({
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
-          ["Checked in", `${stats.checked_in} / ${stats.expected}`, `${percent}% of paid attendees`],
-          ["Still to arrive", String(Math.max(0, stats.expected - stats.checked_in)), "Paid, in person"],
+          ["Checked in", `${stats.checked_in} / ${stats.expected}`, `${percent}% of confirmed attendees`],
+          ["Still to arrive", String(Math.max(0, stats.expected - stats.checked_in)), "Confirmed, in person"],
           ["Unpaid registrations", String(stats.pending_payment), "Sent to the help desk if they come"],
           ["Turned away / repeats", `${stats.rejected} / ${stats.duplicates}`, "Rejected and duplicate scans"],
         ].map(([label, value, hint]) => (
@@ -147,7 +147,7 @@ export function LiveStats({
                 </li>
               );
             })}
-            {stats.by_ticket_type.length === 0 && <li className="text-sm text-fg-muted">No paid attendees yet.</li>}
+            {stats.by_ticket_type.length === 0 && <li className="text-sm text-fg-muted">No confirmed attendees yet.</li>}
           </ul>
         </Card>
         <Card>

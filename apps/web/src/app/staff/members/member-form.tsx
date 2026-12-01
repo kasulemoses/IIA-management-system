@@ -51,6 +51,7 @@ export function MemberForm({
         method: member ? "PATCH" : "POST",
         json: body,
       });
+      window.scrollTo(0, 0);
       router.push(`/staff/members/${saved.id}`);
       router.refresh();
     } catch (err) {

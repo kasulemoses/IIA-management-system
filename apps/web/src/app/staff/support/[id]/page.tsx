@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { Conversation } from "@/components/support-thread";
+import { Badge } from "@/components/ui/badge";
 import { NoAccess, PageHeader } from "@/components/ui/page-header";
 import { ApiError } from "@/lib/api/errors";
 import { serverFetch } from "@/lib/api/server";
@@ -47,7 +48,11 @@ async function ThreadContent(props: PageProps<"/staff/support/[id]">) {
             ) : (
               t.member_name
             )}
-            {t.closed_at && ` · closed ${formatDateTime(t.closed_at)}`}
+            {" · "}
+            <Badge tone={t.status === "open" ? "warning" : t.status === "answered" ? "brand" : "neutral"}>
+              {t.status === "open" ? "Needs a reply" : t.status === "answered" ? "Waiting for member" : "Closed"}
+            </Badge>
+            {t.closed_at && ` ${formatDateTime(t.closed_at)}`}
           </>
         }
       />

@@ -8,7 +8,7 @@ import { NoAccess, PageHeader } from "@/components/ui/page-header";
 import { Table, Td, Th } from "@/components/ui/table";
 import { ApiError } from "@/lib/api/errors";
 import { serverFetch } from "@/lib/api/server";
-import type { InvoiceSummary, Page, Payment } from "@/lib/api/types";
+import type { InvoiceSummary, Organisation, Page, Payment } from "@/lib/api/types";
 import { can, requireStaff } from "@/lib/auth/session";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { formatMoney, METHOD_LABELS } from "@/lib/money";
@@ -31,6 +31,7 @@ async function PaymentContent(props: PageProps<"/staff/billing/payments/[id]">) 
     throw error;
   }
   const canConfirm = can(me, "billing.payments.confirm");
+  const org = canConfirm ? await serverFetch<Organisation>("/settings/organisation") : null;
   const needsCredit = p.status === "confirmed" && Number(p.unallocated) > 0;
   const openInvoices =
     canConfirm && needsCredit
@@ -99,7 +100,12 @@ async function PaymentContent(props: PageProps<"/staff/billing/payments/[id]">) 
           </Table>
         </div>
         <div className="space-y-6">
-          {canConfirm && <PaymentActions payment={p} currentUserId={me.user.id} openInvoices={openInvoices} />}
+          {canConfirm && <PaymentActions
+              payment={p}
+              currentUserId={me.user.id}
+              openInvoices={openInvoices}
+              secondPersonRequired={org?.payments_require_second_person ?? true}
+            />}
           <Card>
             <CardTitle>Details</CardTitle>
             <dl className="mt-3 space-y-2 text-sm">

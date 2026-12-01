@@ -122,9 +122,9 @@ export function MemberActions({
                 >
                   <Input id="bill-year" name="year_start" type="date" />
                 </Field>
-                <Field label="Joining fee" htmlFor="bill-joining">
+                <Field label="Joining fee" htmlFor="bill-joining" hint="Automatic adds it for a member's first year only.">
                   <Select id="bill-joining" name="include_joining_fee" defaultValue="auto">
-                    <option value="auto">Automatic (new members only)</option>
+                    <option value="auto">Automatic</option>
                     <option value="yes">Include</option>
                     <option value="no">Don&apos;t include</option>
                   </Select>

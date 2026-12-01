@@ -44,6 +44,7 @@ export function EventForm({ event }: { event?: EventRecord }) {
         method: event ? "PATCH" : "POST",
         json: body,
       });
+      window.scrollTo(0, 0);
       router.push(`/staff/events/${saved.id}`);
       router.refresh();
     } catch (err) {
