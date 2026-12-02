@@ -7,6 +7,7 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
+import { useConfirm } from "@/components/ui/confirm";
 import { apiFetch } from "@/lib/api/client";
 import type { Member, PortalAccess } from "@/lib/api/types";
 import { formatDateTime } from "@/lib/format";
@@ -22,6 +23,7 @@ const STATES = {
 
 export function PortalCard({ member, canManage }: { member: Member; canManage: boolean }) {
   const { run, pending, error } = useMutation();
+  const { confirm } = useConfirm();
   const [sent, setSent] = useState(false);
   const state = STATES[member.portal_access];
 
@@ -31,8 +33,17 @@ export function PortalCard({ member, canManage }: { member: Member; canManage: b
     if (ok) setSent(true);
   }
 
-  function setAccess(enabled: boolean) {
-    if (!enabled && !window.confirm(`Switch off portal access for ${member.full_name}? They are signed out at once.`)) return;
+  async function setAccess(enabled: boolean) {
+    if (
+      !enabled &&
+      !(await confirm({
+        title: `Switch off portal access for ${member.full_name}?`,
+        message: "They are signed out at once and can't sign in until access is turned back on.",
+        confirmLabel: "Switch off access",
+        tone: "danger",
+      }))
+    )
+      return;
     void run(() => apiFetch(`/members/${member.id}/portal-access`, { method: "POST", json: { enabled } }));
   }
 
@@ -71,12 +82,12 @@ export function PortalCard({ member, canManage }: { member: Member; canManage: b
             </Button>
           )}
           {member.portal_access === "disabled" ? (
-            <Button size="sm" variant="secondary" disabled={pending} onClick={() => setAccess(true)}>
+            <Button size="sm" variant="secondary" disabled={pending} onClick={() => void setAccess(true)}>
               Turn access back on
             </Button>
           ) : (
             member.portal_access !== "none" && (
-              <Button size="sm" variant="ghost" disabled={pending} onClick={() => setAccess(false)}>
+              <Button size="sm" variant="ghost" disabled={pending} onClick={() => void setAccess(false)}>
                 Switch off access
               </Button>
             )

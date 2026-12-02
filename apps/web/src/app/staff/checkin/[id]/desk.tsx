@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/field";
+import { useConfirm } from "@/components/ui/confirm";
 import { apiFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { CheckInManifest, ManifestAttendee, SyncResponse } from "@/lib/api/types";
@@ -482,6 +483,7 @@ function SearchRow({
   canOverride: boolean;
   onCheckIn: (override: boolean) => void;
 }) {
+  const { confirm } = useConfirm();
   const done = activeFor(state, a.id, day, sessionId);
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 py-2.5">
@@ -503,8 +505,14 @@ function SearchRow({
             <Button
               size="sm"
               variant="secondary"
-              onClick={() => {
-                if (window.confirm(`${a.name} hasn't paid. Admit anyway? This is recorded.`)) onCheckIn(true);
+              onClick={async () => {
+                const ok = await confirm({
+                  title: `Admit ${a.name} without payment?`,
+                  message: "This ticket is not paid. Admitting is recorded with your name.",
+                  confirmLabel: "Admit anyway",
+                  tone: "danger",
+                });
+                if (ok) onCheckIn(true);
               }}
             >
               Unpaid: admit anyway

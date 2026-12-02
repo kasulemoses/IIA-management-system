@@ -33,8 +33,8 @@ async function CardContent() {
       <PageHeader title="Card & letters" description="Proof of your membership that anyone can check online." />
       <div className="grid gap-6 xl:grid-cols-2">
         <div className="space-y-4">
-          <div className="max-w-md overflow-hidden rounded-2xl bg-white shadow-md ring-1 ring-border" aria-label="Membership card">
-            <div className="bg-brand-800 px-5 py-3 text-white">
+          <div className="max-w-md overflow-hidden rounded-2xl bg-surface shadow-md ring-1 ring-border" aria-label="Membership card">
+            <div className="bg-navy-800 px-5 py-3 text-white">
               <p className="text-sm font-semibold tracking-wide">IIA UGANDA</p>
               <p className="text-[11px] opacity-80">Member of The Institute of Internal Auditors</p>
             </div>

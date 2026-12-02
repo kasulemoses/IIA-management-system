@@ -57,7 +57,7 @@ export function SetPasswordForm({
         <Alert tone="success">{successMessage}</Alert>
         <Link
           href="/login"
-          className="block w-full rounded-lg bg-brand-700 py-2.5 text-center text-sm font-medium text-white hover:bg-brand-800"
+          className="block w-full rounded-lg bg-primary py-2.5 text-center text-sm font-medium text-white hover:bg-primary-hover"
         >
           Go to sign in
         </Link>

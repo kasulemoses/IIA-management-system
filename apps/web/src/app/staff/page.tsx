@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { FileText, LifeBuoy, ShieldCheck, UserPen, Users } from "lucide-react";
 import Link from "next/link";
 
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
+import { StatTile } from "@/components/ui/stat-tile";
 import { serverFetch } from "@/lib/api/server";
 import type { ApplicationCounts, Approval, Page, StaffUser } from "@/lib/api/types";
 import { can, requireStaff } from "@/lib/auth/session";
@@ -60,73 +61,70 @@ async function StaffDashboardContent() {
         </Alert>
       )}
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {pending && (
-          <Card>
-            <CardTitle>Pending approvals</CardTitle>
-            <p className="mt-2 text-3xl font-semibold text-brand-800">{pending.total}</p>
-            <CardDescription>
-              {can(me, "approvals.decide")
-                ? `${awaitingMe.length} waiting for someone other than you to decide.`
-                : "Requests waiting for a decision."}
-            </CardDescription>
-            <Link href="/staff/approvals" className="mt-3 inline-block text-sm text-brand-700 hover:underline">
-              Open approvals →
-            </Link>
-          </Card>
-        )}
-        {staff && (
-          <Card>
-            <CardTitle>Staff accounts</CardTitle>
-            <p className="mt-2 text-3xl font-semibold text-brand-800">{staff.total}</p>
-            <Link href="/staff/users" className="mt-3 inline-block text-sm text-brand-700 hover:underline">
-              Manage staff →
-            </Link>
-          </Card>
+          <StatTile
+            label="Pending approvals"
+            value={pending.total}
+            icon={ShieldCheck}
+            tone={awaitingMe.length > 0 ? "warning" : "brand"}
+            href="/staff/approvals"
+            linkLabel="Open approvals"
+          >
+            {can(me, "approvals.decide")
+              ? `${awaitingMe.length} you can decide`
+              : "Waiting for a decision"}
+          </StatTile>
         )}
         {applications && (
-          <Card>
-            <CardTitle>Applications</CardTitle>
-            <p className="mt-2 text-3xl font-semibold text-brand-800">{applications.counts.submitted}</p>
-            <CardDescription>
-              waiting for review
-              {applications.overdue > 0 && (
-                <span className="font-medium text-danger-700"> · {applications.overdue} over 7 days</span>
-              )}
-              {applications.awaiting_export > 0 && ` · ${applications.awaiting_export} to send to IIA Global`}
-            </CardDescription>
-            <Link href="/staff/applications" className="mt-3 inline-block text-sm text-brand-700 hover:underline">
-              Open applications →
-            </Link>
-          </Card>
+          <StatTile
+            label="Applications to review"
+            value={applications.counts.submitted}
+            icon={FileText}
+            tone={applications.overdue > 0 ? "danger" : "brand"}
+            href="/staff/applications"
+            linkLabel="Open applications"
+          >
+            {applications.overdue > 0 ? (
+              <span className="font-medium text-danger-700">{applications.overdue} waiting over 7 days</span>
+            ) : applications.awaiting_export > 0 ? (
+              `${applications.awaiting_export} to send to IIA Global`
+            ) : (
+              "None overdue"
+            )}
+          </StatTile>
         )}
-        {(support || changes) && (
-          <Card>
-            <CardTitle>Member requests</CardTitle>
-            <ul className="mt-3 space-y-2 text-sm">
-              {support && (
-                <li className="flex justify-between gap-3">
-                  <Link href="/staff/support" className="text-brand-700 hover:underline">
-                    Support requests needing a reply
-                  </Link>
-                  <span className="font-semibold tabular-nums">{support.open ?? 0}</span>
-                </li>
-              )}
-              {changes && (
-                <li className="flex justify-between gap-3">
-                  <Link href="/staff/members/changes" className="text-brand-700 hover:underline">
-                    Profile changes to review
-                  </Link>
-                  <span className="font-semibold tabular-nums">{changes.total}</span>
-                </li>
-              )}
-            </ul>
-            <CardDescription className="mt-3">
-              Membership, finance and event figures arrive with the reports phase.
-            </CardDescription>
-          </Card>
+        {support && (
+          <StatTile
+            label="Support requests"
+            value={support.open ?? 0}
+            icon={LifeBuoy}
+            href="/staff/support"
+            linkLabel="Open support"
+          >
+            Needing a reply
+          </StatTile>
+        )}
+        {changes && (
+          <StatTile
+            label="Profile changes"
+            value={changes.total}
+            icon={UserPen}
+            href="/staff/members/changes"
+            linkLabel="Review changes"
+          >
+            Waiting for review
+          </StatTile>
+        )}
+        {staff && (
+          <StatTile label="Staff accounts" value={staff.total} icon={Users} href="/staff/users" linkLabel="Manage staff">
+            With access to this system
+          </StatTile>
         )}
       </div>
+      <p className="mt-6 text-xs text-fg-muted">
+        Membership, finance and event figures arrive with the reports phase.
+      </p>
     </>
   );
 }

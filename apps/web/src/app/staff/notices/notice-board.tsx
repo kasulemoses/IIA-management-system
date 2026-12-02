@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { EmptyState } from "@/components/ui/page-header";
+import { useConfirm } from "@/components/ui/confirm";
 import { apiFetch } from "@/lib/api/client";
 import type { StaffNotice } from "@/lib/api/types";
 import { formatDateTime, isoToKampalaLocal, kampalaLocalToIso } from "@/lib/format";
@@ -23,6 +24,7 @@ const STATE = {
 
 function NoticeForm({ notice, onDone }: { notice?: StaffNotice; onDone: () => void }) {
   const { run, pending, error } = useMutation();
+  const { confirm } = useConfirm();
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -37,6 +39,19 @@ function NoticeForm({ notice, onDone }: { notice?: StaffNotice; onDone: () => vo
       publish: submitter?.value === "publish",
       expires_at: expires ? kampalaLocalToIso(expires) : null,
     };
+    if (
+      body.publish &&
+      !notice?.published_at &&
+      !(await confirm({
+        title: "Publish this notice now?",
+        message:
+          body.audience === "good_standing"
+            ? "Members in good standing see it on their portal dashboard straight away."
+            : "Every member with a portal login sees it on their dashboard straight away.",
+        confirmLabel: "Publish",
+      }))
+    )
+      return;
     const ok = await run(() =>
       notice
         ? apiFetch(`/notices/${notice.id}`, { method: "PUT", json: body })
@@ -92,9 +107,16 @@ function NoticeForm({ notice, onDone }: { notice?: StaffNotice; onDone: () => vo
 export function NoticeBoard({ notices }: { notices: StaffNotice[] }) {
   const [editing, setEditing] = useState<string | null>(null);
   const { run, error } = useMutation();
+  const { confirm } = useConfirm();
 
-  function remove(n: StaffNotice) {
-    if (!window.confirm(`Delete “${n.title}”? Members will no longer see it.`)) return;
+  async function remove(n: StaffNotice) {
+    const ok = await confirm({
+      title: `Delete “${n.title}”?`,
+      message: "Members will no longer see it. This can't be undone.",
+      confirmLabel: "Delete notice",
+      tone: "danger",
+    });
+    if (!ok) return;
     void run(() => apiFetch(`/notices/${n.id}`, { method: "DELETE" }));
   }
 
@@ -140,7 +162,7 @@ export function NoticeBoard({ notices }: { notices: StaffNotice[] }) {
                   <Button size="sm" variant="secondary" onClick={() => setEditing(n.id)}>
                     Edit
                   </Button>
-                  <Button size="sm" variant="ghost" onClick={() => remove(n)}>
+                  <Button size="sm" variant="ghost" onClick={() => void remove(n)}>
                     Delete
                   </Button>
                 </div>

@@ -53,7 +53,7 @@ async function EventsContent(props: PageProps<"/staff/events">) {
             aria-current={w === when ? "page" : undefined}
             className={cn(
               "rounded-full border px-3 py-1 text-sm capitalize",
-              w === when ? "border-brand-700 bg-brand-700 text-white" : "border-border bg-surface text-fg-muted hover:text-fg",
+              w === when ? "border-primary bg-primary text-white" : "border-border bg-surface text-fg-muted hover:text-fg",
             )}
           >
             {w}

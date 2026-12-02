@@ -60,7 +60,7 @@ async function SupportContent(props: PageProps<"/staff/support">) {
               href={`/staff/support?status=${value}${q ? `&q=${encodeURIComponent(q)}` : ""}`}
               className={cn(
                 "rounded-full px-3 py-1 text-sm",
-                status === value ? "bg-brand-800 text-white" : "bg-surface-muted text-fg-muted hover:text-fg",
+                status === value ? "bg-primary text-white" : "bg-surface-muted text-fg-muted hover:text-fg",
               )}
             >
               {label}

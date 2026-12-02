@@ -6,6 +6,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
+import { useConfirm } from "@/components/ui/confirm";
 import { apiFetch } from "@/lib/api/client";
 import type { CatalogItem } from "@/lib/api/types";
 import { formatMoney, KIND_LABELS } from "@/lib/money";
@@ -16,6 +17,7 @@ const SENT = "Sent for approval. It applies once another administrator or manage
 
 export function ItemRowActions({ item }: { item: CatalogItem }) {
   const { run, pending, error } = useMutation();
+  const { prompt } = useConfirm();
   const [notice, setNotice] = useState<string | null>(null);
   return (
     <div className="flex flex-col items-end gap-1">
@@ -28,11 +30,22 @@ export function ItemRowActions({ item }: { item: CatalogItem }) {
             variant="ghost"
             disabled={pending}
             onClick={async () => {
-              const value = window.prompt(
-                `New price for ${item.name} (currently ${formatMoney(item.unit_price, item.currency)}):`,
-              );
+              const value = await prompt({
+                title: `Change the price of ${item.name}`,
+                message: `Currently ${formatMoney(item.unit_price, item.currency)}. A second person must approve the change.`,
+                label: "New price (UGX)",
+                confirmLabel: "Continue",
+              });
               if (!value) return;
-              const note = window.prompt("Reason for the change (shown to the approver):") ?? undefined;
+              const note =
+                (await prompt({
+                  title: "Reason for the change",
+                  message: "Shown to the person who approves it.",
+                  label: "Reason",
+                  required: false,
+                  multiline: true,
+                  confirmLabel: "Send for approval",
+                })) ?? undefined;
               const ok = await run(async () => {
                 await apiFetch(`/billing/catalog/${item.id}/price`, {
                   method: "POST",

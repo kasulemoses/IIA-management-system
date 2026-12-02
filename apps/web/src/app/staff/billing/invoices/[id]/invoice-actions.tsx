@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
+import { useConfirm } from "@/components/ui/confirm";
 import { apiFetch } from "@/lib/api/client";
 import type { Invoice } from "@/lib/api/types";
 
@@ -23,6 +24,7 @@ export function InvoiceActions({
 }) {
   const router = useRouter();
   const { run, pending, error } = useMutation();
+  const { confirm, prompt } = useConfirm();
   const [notice, setNotice] = useState<string | null>(null);
   const base = `/billing/invoices/${invoice.id}`;
   const open = invoice.status === "issued" || invoice.status === "partially_paid";
@@ -42,10 +44,12 @@ export function InvoiceActions({
               className="w-full"
               disabled={pending}
               onClick={async () => {
-                const emailNote = invoice.customer_email
-                  ? ` and email it to ${invoice.customer_email}`
-                  : "";
-                if (!window.confirm(`Issue this invoice${emailNote}? It can't be edited afterwards.`)) return;
+                const ok = await confirm({
+                  title: "Issue this invoice?",
+                  message: `It gets its number${invoice.customer_email ? ` and is emailed to ${invoice.customer_email}` : ""}. It can't be edited afterwards.`,
+                  confirmLabel: "Issue invoice",
+                });
+                if (!ok) return;
                 await run(() => apiFetch(`${base}/issue`, { method: "POST", json: { send_email: true } }));
               }}
             >
@@ -56,7 +60,8 @@ export function InvoiceActions({
               className="w-full"
               disabled={pending}
               onClick={async () => {
-                if (!window.confirm("Delete this draft?")) return;
+                if (!(await confirm({ title: "Delete this draft invoice?", confirmLabel: "Delete draft", tone: "danger" })))
+                  return;
                 const ok = await run(async () => {
                   await apiFetch(base, { method: "DELETE" });
                   return true;
@@ -84,8 +89,15 @@ export function InvoiceActions({
             className="w-full"
             disabled={pending}
             onClick={async () => {
-              const reason = window.prompt("Why should this invoice be voided? (A second person must approve.)");
-              if (!reason || reason.trim().length < 3) return;
+              const reason = await prompt({
+                title: `Void invoice ${invoice.number}?`,
+                message: "A second person must approve. Bookings or membership years on it are cancelled once it is void.",
+                label: "Reason",
+                minLength: 3,
+                confirmLabel: "Send for approval",
+                tone: "danger",
+              });
+              if (!reason) return;
               const ok = await run(async () => {
                 await apiFetch(`${base}/void`, { method: "POST", json: { reason } });
                 return true;

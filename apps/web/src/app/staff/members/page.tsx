@@ -87,7 +87,7 @@ async function MembersContent(props: PageProps<"/staff/members">) {
               aria-current={active ? "page" : undefined}
               className={cn(
                 "rounded-full border px-3 py-1 text-sm",
-                active ? "border-brand-700 bg-brand-700 text-white" : "border-border bg-surface text-fg-muted hover:text-fg",
+                active ? "border-primary bg-primary text-white" : "border-border bg-surface text-fg-muted hover:text-fg",
               )}
             >
               {c.label} <span className={active ? "text-white/80" : "text-fg-muted/70"}>{c.count}</span>

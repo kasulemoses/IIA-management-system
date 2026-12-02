@@ -369,7 +369,7 @@ export function ApplicationWizard() {
                   aria-current={i === step ? "step" : undefined}
                   className={cn(
                     "w-full whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm font-medium",
-                    i === step ? "bg-brand-800 text-white" : "text-fg-muted hover:bg-brand-50 hover:text-fg",
+                    i === step ? "bg-primary text-white" : "text-fg-muted hover:bg-brand-50 hover:text-fg",
                   )}
                 >
                   {i + 1}. {label}

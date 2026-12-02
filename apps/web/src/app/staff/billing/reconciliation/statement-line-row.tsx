@@ -6,6 +6,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
 import { Td } from "@/components/ui/table";
+import { useConfirm } from "@/components/ui/confirm";
 import { apiFetch } from "@/lib/api/client";
 import type { InvoiceSummary, StatementLine } from "@/lib/api/types";
 import { formatDate } from "@/lib/format";
@@ -23,6 +24,7 @@ export function StatementLineRow({
   canResolve: boolean;
 }) {
   const { run, pending, error } = useMutation();
+  const { confirm, prompt } = useConfirm();
   const [invoiceId, setInvoiceId] = useState(line.suggested_invoice_id ?? "");
   const invoice = invoices.find((i) => i.id === invoiceId);
   const amount = Number(line.amount ?? 0);
@@ -62,16 +64,24 @@ export function StatementLineRow({
               <Button
                 size="sm"
                 disabled={pending}
-                onClick={() =>
-                  run(() =>
+                onClick={async () => {
+                  const ok = await confirm({
+                    title: "Record this payment and issue a receipt?",
+                    message: invoice
+                      ? `${formatMoney(amount)} is recorded as paid towards ${invoice.number} (${invoice.customer_name}), and a receipt is issued.`
+                      : `${formatMoney(amount)} is recorded as credit with no invoice, and a receipt is issued.`,
+                    confirmLabel: "Record & receipt",
+                  });
+                  if (!ok) return;
+                  await run(() =>
                     apiFetch(`/billing/statement-lines/${line.id}/create-payment`, {
                       method: "POST",
                       json: {
                         allocations: invoice ? [{ invoice_id: invoice.id, amount: applied.toFixed(2) }] : [],
                       },
                     }),
-                  )
-                }
+                  );
+                }}
               >
                 Record &amp; receipt
               </Button>
@@ -80,8 +90,14 @@ export function StatementLineRow({
                 variant="ghost"
                 disabled={pending}
                 onClick={async () => {
-                  const reason = window.prompt("Why ignore this line (e.g. not IIA income)?");
-                  if (!reason || reason.trim().length < 3) return;
+                  const reason = await prompt({
+                    title: "Ignore this statement line?",
+                    message: "Use this for money that isn't IIA income, e.g. a refund or a transfer between accounts.",
+                    label: "Reason",
+                    minLength: 3,
+                    confirmLabel: "Ignore line",
+                  });
+                  if (!reason) return;
                   await run(() =>
                     apiFetch(`/billing/statement-lines/${line.id}/ignore`, { method: "POST", json: { reason } }),
                   );

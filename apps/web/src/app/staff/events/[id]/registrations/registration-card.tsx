@@ -7,6 +7,7 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useConfirm } from "@/components/ui/confirm";
 import { apiFetch } from "@/lib/api/client";
 import type { RegistrationRecord } from "@/lib/api/types";
 import { formatDateTime } from "@/lib/format";
@@ -20,6 +21,7 @@ const SOURCE = { online: "Online", staff: "Staff", walk_in: "Walk-in" } as const
 export function RegistrationCard({ registration: r, canManage }: { registration: RegistrationRecord; canManage: boolean }) {
   const [open, setOpen] = useState(false);
   const { run, pending, error } = useMutation();
+  const { confirm, prompt } = useConfirm();
   return (
     <Card className="p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -84,10 +86,13 @@ export function RegistrationCard({ registration: r, canManage }: { registration:
                   size="sm"
                   variant="ghost"
                   disabled={pending}
-                  onClick={() => {
-                    if (window.confirm(`Email the tickets again to ${r.booker_email} and the attendees?`)) {
-                      void run(() => apiFetch(`/registrations/${r.id}/send-tickets`, { method: "POST" }));
-                    }
+                  onClick={async () => {
+                    const ok = await confirm({
+                      title: r.tickets_sent_at ? "Resend the tickets?" : "Send the tickets?",
+                      message: `They are emailed to ${r.booker_email} and to each attendee with an email address.`,
+                      confirmLabel: "Send tickets",
+                    });
+                    if (ok) void run(() => apiFetch(`/registrations/${r.id}/send-tickets`, { method: "POST" }));
                   }}
                 >
                   {r.tickets_sent_at ? "Resend tickets" : "Send tickets"}
@@ -103,11 +108,17 @@ export function RegistrationCard({ registration: r, canManage }: { registration:
                 size="sm"
                 variant="secondary"
                 disabled={pending}
-                onClick={() => {
-                  const reason = window.prompt("Why is this registration being cancelled?");
-                  if (reason && reason.trim().length >= 3) {
-                    void run(() => apiFetch(`/registrations/${r.id}/cancel`, { method: "POST", json: { reason } }));
-                  }
+                onClick={async () => {
+                  const reason = await prompt({
+                    title: `Cancel booking ${r.reference}?`,
+                    message: "The places are released and the tickets stop working. There are no refunds in the system.",
+                    label: "Reason",
+                    minLength: 3,
+                    confirmLabel: "Cancel booking",
+                    cancelLabel: "Keep booking",
+                    tone: "danger",
+                  });
+                  if (reason) void run(() => apiFetch(`/registrations/${r.id}/cancel`, { method: "POST", json: { reason } }));
                 }}
               >
                 Cancel registration

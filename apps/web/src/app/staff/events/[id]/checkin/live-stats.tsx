@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Select } from "@/components/ui/field";
 import { Table, Td, Th } from "@/components/ui/table";
+import { useConfirm } from "@/components/ui/confirm";
 import { apiFetch } from "@/lib/api/client";
 import type { CheckInStats, RecentScan } from "@/lib/api/types";
 import { errorMessage } from "@/lib/errors";
@@ -46,6 +47,7 @@ export function LiveStats({
   const [day, setDay] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { prompt } = useConfirm();
 
   const load = useCallback(async () => {
     const params = new URLSearchParams();
@@ -71,8 +73,15 @@ export function LiveStats({
   }, [load]);
 
   async function undo(scan: RecentScan) {
-    const reason = window.prompt(`Undo the check-in of ${scan.attendee_name ?? "this attendee"}? Reason:`);
-    if (!reason || reason.trim().length < 3) return;
+    const reason = await prompt({
+      title: `Undo the check-in of ${scan.attendee_name ?? "this attendee"}?`,
+      message: "They will count as not arrived. The undo is recorded.",
+      label: "Reason",
+      minLength: 3,
+      confirmLabel: "Undo check-in",
+      tone: "danger",
+    });
+    if (!reason) return;
     try {
       await apiFetch(`/events/${eventId}/checkins/${scan.id}/undo`, { method: "POST", json: { reason } });
       await load();

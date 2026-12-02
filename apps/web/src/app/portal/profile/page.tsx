@@ -7,7 +7,6 @@ import type { PortalProfile, ProfileChange } from "@/lib/api/types";
 import { requireMember } from "@/lib/auth/session";
 
 import { PageSkeleton } from "../../staff/page-skeleton";
-import { SignOutButton } from "../../staff/sign-out-button";
 import { LeaveMembership } from "./leave-membership";
 import { ProfileEditor } from "./profile-editor";
 
@@ -28,9 +27,6 @@ async function ProfileContent() {
       <ProfileEditor profile={profile} history={history.filter((h) => h.status !== "pending")} />
       <div className="mt-6 max-w-xl">
         <LeaveMembership lifecycle={profile.lifecycle} />
-      </div>
-      <div className="mt-8 md:hidden">
-        <SignOutButton />
       </div>
     </>
   );

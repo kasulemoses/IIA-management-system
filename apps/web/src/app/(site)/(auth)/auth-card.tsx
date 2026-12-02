@@ -15,8 +15,14 @@ export function AuthCard({
 }) {
   return (
     <>
-      <Card className="p-8">
-        <h1 className="text-xl font-semibold text-fg">{title}</h1>
+      <Card className="p-8 shadow-xl shadow-black/5">
+        <span
+          aria-hidden
+          className="mb-5 grid size-10 place-items-center rounded-lg bg-primary text-[13px] font-bold text-white shadow-sm"
+        >
+          IIA
+        </span>
+        <h1 className="text-xl font-semibold tracking-tight text-brand-950">{title}</h1>
         {description && <p className="mt-1 text-sm text-fg-muted">{description}</p>}
         <div className="mt-6">{children}</div>
       </Card>

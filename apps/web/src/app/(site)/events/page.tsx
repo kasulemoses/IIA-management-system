@@ -30,7 +30,7 @@ async function EventList() {
               // eslint-disable-next-line @next/next/no-img-element -- external banner URL
               <img src={e.banner_url} alt="" className="h-40 w-full object-cover" />
             ) : (
-              <div className="h-24 bg-gradient-to-r from-brand-800 to-brand-500" aria-hidden />
+              <div className="h-24 bg-gradient-to-r from-navy-800 to-navy-500" aria-hidden />
             )}
             <div className="space-y-2 p-6">
               <p className="text-sm font-medium text-brand-700">{formatDateRange(e.starts_at, e.ends_at)}</p>

@@ -63,7 +63,7 @@ async function PaymentsContent(props: PageProps<"/staff/billing/payments">) {
             className={cn(
               "rounded-full border px-3 py-1 text-sm",
               v.key === view.key
-                ? "border-brand-700 bg-brand-700 text-white"
+                ? "border-primary bg-primary text-white"
                 : "border-border bg-surface text-fg-muted hover:text-fg",
             )}
           >

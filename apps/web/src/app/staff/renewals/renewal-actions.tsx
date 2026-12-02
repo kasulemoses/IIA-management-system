@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, Select } from "@/components/ui/field";
+import { useConfirm } from "@/components/ui/confirm";
 import { apiFetch } from "@/lib/api/client";
 import type { BulkPreview, BulkResult, YearRef } from "@/lib/api/types";
 import { errorMessage } from "@/lib/errors";
@@ -28,6 +29,7 @@ export function BulkBilling({ years }: { years: YearRef[] }) {
   const [result, setResult] = useState<BulkResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const { confirm } = useConfirm();
 
   function reset() {
     setPreview(null);
@@ -49,6 +51,12 @@ export function BulkBilling({ years }: { years: YearRef[] }) {
 
   /** Bills in batches of 100 so each request stays short, until none are left. */
   async function billAll() {
+    const ok = await confirm({
+      title: `Create and email ${preview?.to_bill ?? 0} invoice(s) for ${preview?.year.label ?? "this year"}?`,
+      message: "Each member is emailed their subscription invoice. Invoices can only be voided with a second person's approval.",
+      confirmLabel: "Create and email invoices",
+    });
+    if (!ok) return;
     setBusy(true);
     setError(null);
     const total: BulkResult = { billed: [], failed: [], remaining: 0 };
@@ -161,6 +169,7 @@ export function BulkBilling({ years }: { years: YearRef[] }) {
 
 export function SendReminders({ count }: { count: number }) {
   const { run, pending, error } = useMutation();
+  const { confirm } = useConfirm();
   const [sent, setSent] = useState<number | null>(null);
   return (
     <div className="text-right">
@@ -168,6 +177,12 @@ export function SendReminders({ count }: { count: number }) {
         size="sm"
         disabled={pending}
         onClick={async () => {
+          const ok = await confirm({
+            title: `Send ${count} renewal reminder(s) now?`,
+            message: "Each member on the list is emailed today's reminder. Each reminder is only ever sent once.",
+            confirmLabel: "Send reminders",
+          });
+          if (!ok) return;
           const r = await run(() => apiFetch<{ sent: number }>("/renewals/reminders/send", { method: "POST" }));
           if (r) setSent(r.sent);
         }}

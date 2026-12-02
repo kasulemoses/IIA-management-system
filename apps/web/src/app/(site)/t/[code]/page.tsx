@@ -33,7 +33,7 @@ async function Ticket({ params }: { params: Promise<{ code: string }> }) {
   return (
     <div className="mx-auto max-w-md px-4 py-8">
       <div className="overflow-hidden rounded-card border border-border bg-surface shadow-sm">
-        <div className="bg-brand-800 px-6 py-4 text-white">
+        <div className="bg-navy-800 px-6 py-4 text-white">
           <p className="text-xs uppercase tracking-wide text-white/80">IIA Uganda · Event ticket</p>
           <h1 className="mt-1 text-xl font-semibold">{t.event_title}</h1>
           <p className="mt-1 text-sm text-white/90">{formatDateRange(t.starts_at, t.ends_at)}</p>

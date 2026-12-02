@@ -54,7 +54,7 @@ async function ChangesContent(props: PageProps<"/staff/members/changes">) {
             href={`/staff/members/changes?status=${value}`}
             className={cn(
               "rounded-full px-3 py-1 text-sm",
-              status === value ? "bg-brand-800 text-white" : "bg-surface-muted text-fg-muted hover:text-fg",
+              status === value ? "bg-primary text-white" : "bg-surface-muted text-fg-muted hover:text-fg",
             )}
           >
             {label}

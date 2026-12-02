@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Dark mode follows a `dark` class on <html>, set before paint by the theme script. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /*
  * Design tokens. Components use semantic names (brand, surface, muted, ...)
  * rather than raw palette values, so the theme can change in one place.
@@ -31,6 +34,21 @@
   --color-danger-600: #dc2626;
   --color-danger-700: #b91c1c;
 
+  /*
+   * Fixed navy: the same in both themes. For areas that are always dark
+   * (website banner, footer, the IIA mark, event headers).
+   */
+  --color-navy-50: #eef4fb;
+  --color-navy-100: #d6e3f4;
+  --color-navy-200: #adc7e9;
+  --color-navy-300: #7ea5d9;
+  --color-navy-500: #2f64a6;
+  --color-navy-600: #224f88;
+  --color-navy-700: #1b3f6d;
+  --color-navy-800: #17365d;
+  --color-navy-900: #0f243f;
+  --color-navy-950: #08162a;
+
   --radius-card: 0.75rem;
 }
 
@@ -41,7 +59,49 @@
     --border: #e2e8f0;
     --text: #0f172a;
     --text-muted: #475569;
+    --primary: #1b3f6d;
+    --primary-hover: #17365d;
+    --primary-active: #0f243f;
     color-scheme: light;
+  }
+
+  /*
+   * Dark theme. The brand and status scales are re-pointed rather than every
+   * component restyled: light tints (50–200) become deep tints, and the darker
+   * steps used for text (600–950) become light, so text stays readable.
+   */
+  :root.dark {
+    --surface: #111a2b;
+    --surface-muted: #0a111e;
+    --border: #243249;
+    --text: #e6ecf5;
+    --text-muted: #97a6bd;
+    --primary: #2f64a6;
+    --primary-hover: #3a72b9;
+    --primary-active: #4f81bd;
+    color-scheme: dark;
+
+    --color-brand-50: #12213a;
+    --color-brand-100: #172b4b;
+    --color-brand-200: #23406a;
+    --color-brand-300: #34598d;
+    --color-brand-400: #4f81bd;
+    --color-brand-500: #6b9bd6;
+    --color-brand-600: #8bb3e3;
+    --color-brand-700: #a6c6ee;
+    --color-brand-800: #bdd5f3;
+    --color-brand-900: #d6e5f8;
+    --color-brand-950: #eaf1fb;
+
+    --color-success-50: #0c2a1b;
+    --color-success-600: #22c55e;
+    --color-success-700: #6ee7a0;
+    --color-warning-50: #2c2009;
+    --color-warning-600: #f59e0b;
+    --color-warning-700: #fcd06b;
+    --color-danger-50: #321317;
+    --color-danger-600: #dc2626;
+    --color-danger-700: #fca5a5;
   }
 
   body {
@@ -61,4 +121,7 @@
   --color-border: var(--border);
   --color-fg: var(--text);
   --color-fg-muted: var(--text-muted);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-active: var(--primary-active);
 }

@@ -85,7 +85,7 @@ export function ImportWizard({ categories }: { categories: MembershipCategory[] 
           {result.created_count} new members · {result.updated_count} updated · {result.skipped_count} rows skipped.
         </Alert>
         <div className="flex gap-2">
-          <Link href="/staff/members" className="rounded-lg bg-brand-700 px-4 py-2 text-sm font-medium text-white">
+          <Link href="/staff/members" className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white">
             View members
           </Link>
           <Button variant="secondary" onClick={reset}>

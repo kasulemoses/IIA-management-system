@@ -45,7 +45,7 @@ async function EventDetail({ params }: { params: Promise<{ slug: string }> }) {
 
   return (
     <>
-      <div className="bg-gradient-to-r from-brand-900 to-brand-600 text-white">
+      <div className="bg-gradient-to-r from-navy-900 to-navy-600 text-white">
         <div className="mx-auto max-w-6xl px-6 py-12">
           <p className="text-sm text-white/80">
             <Link href="/events" className="hover:underline">

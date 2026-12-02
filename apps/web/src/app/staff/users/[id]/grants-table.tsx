@@ -6,6 +6,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/page-header";
 import { Table, Td, Th } from "@/components/ui/table";
+import { useConfirm } from "@/components/ui/confirm";
 import { apiFetch } from "@/lib/api/client";
 import type { Grant } from "@/lib/api/types";
 import { formatDateTime } from "@/lib/format";
@@ -15,13 +16,21 @@ import { useMutation } from "../../use-mutation";
 
 export function GrantsTable({ grants, canRevoke }: { grants: Grant[]; canRevoke: boolean }) {
   const { run, pending, error } = useMutation();
+  const { prompt } = useConfirm();
   const [showHistory, setShowHistory] = useState(false);
 
   const current = grants.filter((g) => g.status === "active" || g.status === "scheduled");
   const shown = showHistory ? grants : current;
 
   async function revoke(grant: Grant) {
-    const reason = window.prompt(`Remove ${grant.role.name}? Optionally give a reason:`, "");
+    const reason = await prompt({
+      title: `Remove the ${grant.role.name} role?`,
+      message: "They lose its permissions straight away.",
+      label: "Reason (optional)",
+      required: false,
+      confirmLabel: "Remove role",
+      tone: "danger",
+    });
     if (reason === null) return;
     await run(() =>
       apiFetch(`/access/grants/${grant.id}/revoke`, {

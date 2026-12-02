@@ -6,6 +6,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/field";
+import { useConfirm } from "@/components/ui/confirm";
 import { apiFetch } from "@/lib/api/client";
 import type { InvoiceSummary, Payment } from "@/lib/api/types";
 import { formatMoney } from "@/lib/money";
@@ -24,6 +25,7 @@ export function PaymentActions({
   secondPersonRequired: boolean;
 }) {
   const { run, pending, error } = useMutation();
+  const { confirm, prompt } = useConfirm();
   const [notice, setNotice] = useState<string | null>(null);
   const [creditInvoice, setCreditInvoice] = useState("");
   const [creditAmount, setCreditAmount] = useState(String(Number(payment.unallocated)));
@@ -50,7 +52,14 @@ export function PaymentActions({
               <Button
                 className="w-full"
                 disabled={pending}
-                onClick={() => run(() => apiFetch(`${base}/confirm`, { method: "POST" }))}
+                onClick={async () => {
+                  const ok = await confirm({
+                    title: "Confirm this payment?",
+                    message: `Only confirm once ${formatMoney(payment.amount, payment.currency)} is seen in the bank or mobile money account. A receipt is issued and emailed, and the invoices it pays are updated.`,
+                    confirmLabel: "Confirm & issue receipt",
+                  });
+                  if (ok) void run(() => apiFetch(`${base}/confirm`, { method: "POST" }));
+                }}
               >
                 Confirm &amp; issue receipt
               </Button>
@@ -60,8 +69,15 @@ export function PaymentActions({
               className="w-full"
               disabled={pending}
               onClick={async () => {
-                const reason = window.prompt("Why is this payment being rejected?");
-                if (!reason || reason.trim().length < 3) return;
+                const reason = await prompt({
+                  title: "Reject this payment?",
+                  message: "Use this when the money was not actually received. No receipt is issued.",
+                  label: "Reason",
+                  minLength: 3,
+                  confirmLabel: "Reject payment",
+                  tone: "danger",
+                });
+                if (!reason) return;
                 await run(() => apiFetch(`${base}/reject`, { method: "POST", json: { reason } }));
               }}
             >
@@ -111,10 +127,15 @@ export function PaymentActions({
             className="w-full"
             disabled={pending}
             onClick={async () => {
-              const reason = window.prompt(
-                "Why should this payment be reversed (e.g. bounced cheque)? A second person must approve.",
-              );
-              if (!reason || reason.trim().length < 3) return;
+              const reason = await prompt({
+                title: "Request a reversal?",
+                message: "For money that came back, e.g. a bounced cheque. The receipt is cancelled once a second person approves.",
+                label: "Reason",
+                minLength: 3,
+                confirmLabel: "Send for approval",
+                tone: "danger",
+              });
+              if (!reason) return;
               const ok = await run(async () => {
                 await apiFetch(`${base}/reverse`, { method: "POST", json: { reason } });
                 return true;

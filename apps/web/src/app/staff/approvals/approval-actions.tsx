@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, Textarea } from "@/components/ui/field";
+import { useConfirm } from "@/components/ui/confirm";
 import { apiFetch } from "@/lib/api/client";
 
 import { useMutation } from "../use-mutation";
@@ -21,6 +22,7 @@ export function ApprovalActions({
   blockedReason: string | null;
 }) {
   const { run, pending, error, setError } = useMutation();
+  const { confirm } = useConfirm();
   const [note, setNote] = useState("");
   const base = `/approvals/${approvalId}`;
 
@@ -47,9 +49,14 @@ export function ApprovalActions({
             <Button
               size="sm"
               disabled={pending}
-              onClick={() =>
-                run(() => apiFetch(`${base}/approve`, { method: "POST", json: { note: note || null } }))
-              }
+              onClick={async () => {
+                const ok = await confirm({
+                  title: "Approve this request?",
+                  message: "The change takes effect straight away and is recorded with your name.",
+                  confirmLabel: "Approve",
+                });
+                if (ok) void run(() => apiFetch(`${base}/approve`, { method: "POST", json: { note: note || null } }));
+              }}
             >
               Approve
             </Button>

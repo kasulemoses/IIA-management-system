@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { EmptyState } from "@/components/ui/page-header";
 import { Table, Td, Th } from "@/components/ui/table";
+import { useConfirm } from "@/components/ui/confirm";
 import { apiFetch } from "@/lib/api/client";
 import type { EventRecord } from "@/lib/api/types";
 import { AUDIENCE_LABELS } from "@/lib/events";
@@ -69,6 +70,7 @@ const dt = (f: FormData, k: string) => (f.get(k) ? kampalaLocalToIso(String(f.ge
 
 function RemoveButton({ path, label }: { path: string; label: string }) {
   const { run, pending, error } = useMutation();
+  const { confirm } = useConfirm();
   return (
     <>
       {error && <span className="block text-xs text-danger-700">{error}</span>}
@@ -76,8 +78,9 @@ function RemoveButton({ path, label }: { path: string; label: string }) {
         size="sm"
         variant="ghost"
         disabled={pending}
-        onClick={() => {
-          if (window.confirm(`Remove ${label}?`)) void run(() => apiFetch(path, { method: "DELETE" }));
+        onClick={async () => {
+          const ok = await confirm({ title: `Remove ${label}?`, confirmLabel: "Remove", tone: "danger" });
+          if (ok) void run(() => apiFetch(path, { method: "DELETE" }));
         }}
       >
         Remove

@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm";
 import { apiFetch } from "@/lib/api/client";
 import type { StaffUser } from "@/lib/api/types";
 
@@ -11,10 +12,11 @@ import { useMutation } from "../../use-mutation";
 
 export function AccountActions({ user }: { user: StaffUser }) {
   const { run, pending, error } = useMutation();
+  const { confirm } = useConfirm();
   const [notice, setNotice] = useState<string | null>(null);
 
   async function act(confirmText: string, call: () => Promise<unknown>, done: string) {
-    if (!window.confirm(confirmText)) return;
+    if (!(await confirm({ title: "Please confirm", message: confirmText, confirmLabel: "Yes, continue" }))) return;
     setNotice(null);
     const ok = await run(async () => {
       await call();
