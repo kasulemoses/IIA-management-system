@@ -48,6 +48,8 @@ export interface StaffUser {
   mfa_enabled: boolean;
   invitation_pending: boolean;
   last_login_at: string | null;
+  /** Set while sign-in is blocked after too many wrong attempts. */
+  locked_until: string | null;
   created_at: string;
   roles: RoleRef[];
 }
@@ -155,6 +157,10 @@ export interface Organisation {
   letter_signatory_name: string;
   letter_signatory_title: string;
   reactivation_after_years: number;
+  event_reminder_days: number[];
+  event_payment_reminder_every_days: number;
+  birthday_greetings: boolean;
+  daily_jobs_hour: number;
   updated_at: string;
 }
 
@@ -1270,4 +1276,105 @@ export interface MembershipCard {
   paid_through: string | null;
   verify_url: string;
   has_photo: boolean;
+}
+
+// --- Messaging --------------------------------------------------------------
+
+export type MessageStatus = "queued" | "sent" | "failed" | "cancelled";
+
+export interface OutboundMessage {
+  id: string;
+  channel: "email" | "sms";
+  status: MessageStatus;
+  to: string;
+  subject: string;
+  category: string;
+  sensitive: boolean;
+  attempts: number;
+  last_error: string | null;
+  created_at: string;
+  sent_at: string | null;
+  next_attempt_at: string | null;
+  backend: string | null;
+  /** Only written to the server log, not delivered. */
+  log_only: boolean;
+}
+
+export interface OutboundMessageDetail extends OutboundMessage {
+  body: string | null;
+  attachments: string[];
+  provider_ref: string | null;
+}
+
+export interface DeliverySummary {
+  email_backend: string;
+  sms_backend: string;
+  email_delivers: boolean;
+  sms_delivers: boolean;
+  queued: number;
+  failed: number;
+  sent_last_24h: number;
+}
+
+export interface MessageTemplate {
+  key: string;
+  name: string;
+  description: string;
+  placeholders: Record<string, string>;
+  subject: string;
+  body: string;
+  sms_body: string | null;
+  enabled: boolean;
+  customised: boolean;
+  default_subject: string;
+  default_body: string;
+  default_sms_body: string | null;
+  updated_at: string | null;
+}
+
+export interface DailyJob {
+  key: string;
+  name: string;
+  last_run_date: string | null;
+  last_finished_at: string | null;
+  last_result: string | null;
+}
+
+export interface DailyJobs {
+  daily_hour: number;
+  worker_running: boolean;
+  jobs: DailyJob[];
+}
+
+export type AnnouncementAudience = "all_members" | "good_standing" | "not_good_standing" | "event_attendees";
+export type AnnouncementStatus = "draft" | "pending_approval" | "sent" | "rejected";
+
+export interface Announcement {
+  id: string;
+  title: string;
+  body: string;
+  sms_body: string | null;
+  audience: AnnouncementAudience;
+  audience_label: string;
+  event_id: string | null;
+  event_title: string | null;
+  send_email: boolean;
+  send_sms: boolean;
+  post_notice: boolean;
+  status: AnnouncementStatus;
+  approval_request_id: string | null;
+  decision_note: string | null;
+  email_count: number;
+  sms_count: number;
+  sent_at: string | null;
+  created_at: string;
+  created_by: string | null;
+  delivered: number;
+  failed: number;
+}
+
+export interface AnnouncementReach {
+  people: number;
+  emails: number;
+  phones: number;
 }

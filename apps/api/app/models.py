@@ -37,6 +37,14 @@ from app.modules.membership.models import (
     MembershipPeriod,
     Organisation,
 )
+from app.modules.messaging.models import (
+    Announcement,
+    JobRun,
+    MessageTemplate,
+    OutboundAttachment,
+    OutboundMessage,
+    SentReminder,
+)
 from app.modules.portal.models import (
     Notice,
     NoticeRead,
@@ -50,6 +58,7 @@ from app.modules.standing.models import GoodStandingLetter
 
 __all__ = [
     "ActionToken",
+    "Announcement",
     "Application",
     "ApplicationDocument",
     "ApprovalRequest",
@@ -63,14 +72,18 @@ __all__ = [
     "GoodStandingLetter",
     "Invoice",
     "InvoiceLine",
+    "JobRun",
     "Member",
     "MemberImport",
     "MembershipCategory",
     "MembershipPeriod",
+    "MessageTemplate",
     "Notice",
     "NoticeRead",
     "Organisation",
     "OrganisationSettings",
+    "OutboundAttachment",
+    "OutboundMessage",
     "Payment",
     "PaymentAllocation",
     "ProfileChangeRequest",
@@ -79,6 +92,7 @@ __all__ = [
     "RenewalReminder",
     "Role",
     "RoleGrant",
+    "SentReminder",
     "Speaker",
     "Sponsor",
     "StatementImport",

@@ -189,3 +189,48 @@ def test_cli_new_invite_link_replaces_the_old_one(
         assert response.status_code == expected
     with pytest.raises(SetupError, match="already set a password"):
         new_invite_link(db_session, email="bn@iia-uganda.org", settings=settings)
+
+
+def test_admin_unlocks_a_locked_account_and_sends_a_reset_link(
+    sign_in: SignIn,
+    make_staff: MakeStaff,
+    client_factory: ClientFactory,
+    mailbox: MemoryEmailSender,
+    settings: Settings,
+) -> None:
+    admin = sign_in(make_staff(SystemRole.SYSTEM_ADMIN))
+    staff = make_staff(SystemRole.EVENTS_OFFICER)
+    c = client_factory()
+    for _ in range(settings.login_max_failures):
+        c.post(
+            "/api/v1/auth/login", json={"email": staff.user.email, "password": "wrong-password-1"}
+        )
+    assert admin.get(f"{STAFF}/{staff.user.id}").json()["locked_until"] is not None
+
+    assert admin.post(f"{STAFF}/{staff.user.id}/password-reset").status_code == 204
+    assert admin.get(f"{STAFF}/{staff.user.id}").json()["locked_until"] is None
+    assert mailbox.outbox[-1].to == staff.user.email
+    token = _token(mailbox)
+
+    # The old password works again straight away, and the emailed link sets a new one.
+    login = c.post(
+        "/api/v1/auth/login", json={"email": staff.user.email, "password": staff.password}
+    )
+    assert login.status_code == 200
+    new_password = "Another-strong-passphrase-7"
+    reset = c.post("/api/v1/auth/password/reset", json={"token": token, "password": new_password})
+    assert reset.status_code == 204
+
+
+def test_reset_link_is_refused_before_the_invitation_is_accepted(
+    sign_in: SignIn, make_staff: MakeStaff
+) -> None:
+    admin = sign_in(make_staff(SystemRole.SYSTEM_ADMIN))
+    invited = make_staff(SystemRole.EVENTS_OFFICER, password=None)
+    assert admin.post(f"{STAFF}/{invited.user.id}/password-reset").status_code == 422
+
+
+def test_only_managers_can_send_reset_links(sign_in: SignIn, make_staff: MakeStaff) -> None:
+    officer = sign_in(make_staff(SystemRole.EVENTS_OFFICER))
+    other = make_staff(SystemRole.EVENTS_OFFICER)
+    assert officer.post(f"{STAFF}/{other.user.id}/password-reset").status_code == 403

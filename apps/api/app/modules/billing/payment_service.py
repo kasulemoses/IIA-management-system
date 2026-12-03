@@ -268,6 +268,7 @@ def confirm_payment(
         pdf = render_receipt(db, receipt, payment)
         sender.send(
             EmailMessage(
+                category="billing.receipt",
                 to=email,
                 subject=f"Receipt {receipt.number} from {org.short_name}",
                 text=(

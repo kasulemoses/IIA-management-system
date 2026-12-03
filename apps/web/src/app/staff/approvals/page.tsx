@@ -83,6 +83,14 @@ async function ApprovalsPageContent(props: PageProps<"/staff/approvals">) {
                         Requested by {mine ? "you" : a.requested_by.full_name} ·{" "}
                         {formatDateTime(a.requested_at)}
                       </p>
+                      {a.action === "messaging.send_announcement" && a.entity_id && (
+                        <Link
+                          href={`/staff/announcements#a-${a.entity_id}`}
+                          className="mt-2 inline-block text-sm font-medium text-brand-700 hover:text-brand-900"
+                        >
+                          Read the announcement
+                        </Link>
+                      )}
                       {a.request_note && (
                         <p className="mt-2 rounded-lg bg-surface-muted px-3 py-2 text-sm">
                           “{a.request_note}”

@@ -1,5 +1,8 @@
 """FastAPI application factory."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -21,6 +24,8 @@ from app.modules.events.router import router as events_router
 from app.modules.health.router import router as health_router
 from app.modules.identity.router import router as auth_router
 from app.modules.membership.router import router as membership_router
+from app.modules.messaging.router import router as messaging_router
+from app.modules.messaging.worker import BackgroundWorker
 from app.modules.portal.membership_router import router as portal_membership_router
 from app.modules.portal.router import public_router as public_portal_router
 from app.modules.portal.router import router as portal_router
@@ -36,7 +41,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings)
 
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        worker = BackgroundWorker(settings) if settings.background_worker_enabled else None
+        if worker is not None:
+            worker.start()
+        try:
+            yield
+        finally:
+            if worker is not None:
+                worker.stop()
+
     app = FastAPI(
+        lifespan=lifespan,
         title=settings.app_name,
         version=__version__,
         openapi_url=f"{settings.api_prefix}/openapi.json",
@@ -92,6 +109,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         renewals_router,
         standing_router,
         public_verify_router,
+        messaging_router,
     ):
         api.include_router(router)
     app.include_router(api)

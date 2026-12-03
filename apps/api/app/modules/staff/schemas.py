@@ -15,6 +15,7 @@ class StaffUserOut(BaseModel):
     mfa_enabled: bool
     invitation_pending: bool
     last_login_at: datetime | None
+    locked_until: datetime | None = None
     created_at: datetime
     roles: list[RoleRef]
 

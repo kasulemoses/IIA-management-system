@@ -5,6 +5,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response, status
 
+from app.core.clock import utcnow
 from app.core.email import EmailSender, get_email_sender
 from app.core.pagination import Page, PageParams, get_page_params, paginate
 from app.core.permissions import Permission
@@ -46,6 +47,9 @@ def _present(user: User, roles: list[Role]) -> StaffUserOut:
         mfa_enabled=user.mfa_enabled,
         invitation_pending=not user.has_password,
         last_login_at=user.last_login_at,
+        locked_until=user.locked_until
+        if user.locked_until and user.locked_until > utcnow()
+        else None,
         created_at=user.created_at,
         roles=[RoleRef.model_validate(r) for r in roles],
     )
@@ -150,6 +154,21 @@ def list_sessions(user_id: uuid.UUID, db: DbSession, _: Manager) -> list[Session
 @router.post("/{user_id}/sessions/revoke", status_code=status.HTTP_204_NO_CONTENT)
 def revoke_sessions(user_id: uuid.UUID, db: DbSession, principal: Manager, meta: Meta) -> None:
     service.revoke_sessions(db, actor=principal, user_id=user_id, meta=meta)
+
+
+@router.post("/{user_id}/password-reset", status_code=status.HTTP_204_NO_CONTENT)
+def send_password_reset(
+    user_id: uuid.UUID,
+    db: DbSession,
+    principal: Manager,
+    settings: AppSettings,
+    sender: Sender,
+    meta: Meta,
+) -> None:
+    """Unlock a locked-out account and email the person a reset link."""
+    service.unlock_and_send_reset(
+        db, actor=principal, user_id=user_id, settings=settings, sender=sender, meta=meta
+    )
 
 
 @router.post("/{user_id}/mfa/reset", status_code=status.HTTP_204_NO_CONTENT)

@@ -204,6 +204,52 @@ def revoke_sessions(
     )
 
 
+def unlock_and_send_reset(
+    db: Session,
+    *,
+    actor: Principal,
+    user_id: uuid.UUID,
+    settings: Settings,
+    sender: EmailSender,
+    meta: RequestMeta,
+) -> None:
+    """Lift a sign-in lockout and email the person a password reset link.
+
+    The link goes only to their own email address: the administrator never
+    sees it, so this can't be used to take over someone's account.
+    """
+    user = get_staff(db, user_id)
+    if not user.is_active:
+        raise BusinessRuleError("This staff account is deactivated. Reactivate it first.")
+    if not user.has_password:
+        raise BusinessRuleError(
+            "This person hasn't set a password yet. Resend their invitation instead."
+        )
+    was_locked = user.locked_until is not None and user.locked_until > utcnow()
+    user.failed_login_count = 0
+    user.locked_until = None
+    raw = identity.issue_token(
+        db,
+        user=user,
+        purpose=TokenPurpose.PASSWORD_RESET,
+        ttl=timedelta(minutes=settings.password_reset_token_minutes),
+        created_by=actor.user,
+    )
+    audit.record(
+        db,
+        action="staff.password_reset_sent",
+        summary=(
+            f"{'Unlocked sign-in for' if was_locked else 'Sent a password reset link to'} "
+            f"{user.full_name}{' and sent a password reset link' if was_locked else ''}"
+        ),
+        actor=actor.user,
+        meta=meta,
+        entity_type="user",
+        entity_id=user.id,
+    )
+    sender.send(emails.password_reset(user, raw, settings))
+
+
 def reset_mfa(db: Session, *, actor: Principal, user_id: uuid.UUID, meta: RequestMeta) -> None:
     user = get_staff(db, user_id)
     if user.id == actor.user.id:

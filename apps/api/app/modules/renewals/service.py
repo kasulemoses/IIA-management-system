@@ -30,6 +30,9 @@ from app.modules.membership.models import (
     PeriodStatus,
 )
 from app.modules.membership.status import LABELS, MemberStatus, derive
+from app.modules.messaging import templates
+from app.modules.messaging.outbox import enqueue_sms
+from app.modules.messaging.templates import Rendered
 from app.modules.renewals.models import RenewalReminder
 from app.modules.settings.service import (
     MembershipYear,
@@ -291,7 +294,7 @@ def _long(day: date) -> str:
     return f"{day.day} {day:%B %Y}"
 
 
-def reminder_email(db: Session, reminder: DueReminder, settings: Settings) -> EmailMessage:
+def _reminder_message(db: Session, reminder: DueReminder, settings: Settings) -> Rendered:
     member = reminder.member
     assert member.paid_through is not None  # noqa: S101
     org = get_org(db)
@@ -300,25 +303,7 @@ def reminder_email(db: Session, reminder: DueReminder, settings: Settings) -> Em
     portal = f"{settings.web_base_url.rstrip('/')}/portal"
     grace_end = member.paid_through + timedelta(days=org.grace_period_days)
     days = reminder.days_before
-    if days > 0:
-        subject = f"Your IIA Uganda membership is due for renewal on {_long(member.paid_through)}"
-        opening = (
-            f"Your membership is paid up to {_long(member.paid_through)}. Please renew for "
-            f"{year.label} to stay in good standing."
-        )
-    elif days == 0:
-        subject = "Your IIA Uganda membership expires today"
-        opening = (
-            f"Your membership year ends today. Renew for {year.label} to keep your member "
-            "benefits, including member prices at events."
-        )
-    else:
-        subject = "Your IIA Uganda membership has expired"
-        opening = (
-            f"Your membership expired on {_long(member.paid_through)}. You stay in good standing "
-            f"until {_long(grace_end)}; after that you are no longer in good standing and pay "
-            "non-member prices."
-        )
+    key = "renewal.before" if days > 0 else "renewal.due_today" if days == 0 else "renewal.after"
     if invoice is not None:
         how = (
             f"Your invoice {invoice.number} for {year.label} has a balance of "
@@ -326,16 +311,21 @@ def reminder_email(db: Session, reminder: DueReminder, settings: Settings) -> Em
         )
     else:
         how = f"Renew in the member portal, where your invoice is created straight away: {portal}"
-    instructions = (
-        f"\n\nHow to pay:\n{org.payment_instructions}" if org.payment_instructions else ""
-    )
-    return EmailMessage(
-        to=member.email or "",
-        subject=subject,
-        text=(
-            f"Hello {member.first_name},\n\n{opening}\n\n{how}{instructions}\n\n"
-            f"Member portal: {portal}\n\n{org.short_name}"
-        ),
+    if org.payment_instructions:
+        how += f"\n\nHow to pay:\n{org.payment_instructions}"
+    return templates.render(
+        db,
+        key,
+        {
+            "org_name": org.short_name,
+            "first_name": member.first_name,
+            "full_name": member.full_name,
+            "paid_through": _long(member.paid_through),
+            "membership_year": year.label,
+            "grace_ends": _long(grace_end),
+            "payment_details": how,
+            "portal_link": portal,
+        },
     )
 
 
@@ -354,7 +344,19 @@ def send_reminders(
         return due
     for reminder in due:
         assert reminder.member.paid_through is not None  # noqa: S101
-        sender.send(reminder_email(db, reminder, settings))
+        rendered = _reminder_message(db, reminder, settings)
+        if rendered.enabled:
+            if reminder.member.email:
+                sender.send(
+                    EmailMessage(
+                        to=reminder.member.email,
+                        subject=rendered.subject,
+                        text=rendered.body,
+                        category="renewal.reminder",
+                    )
+                )
+            if rendered.sms:
+                enqueue_sms(db, reminder.member.phone, rendered.sms, category="renewal.reminder")
         db.add(
             RenewalReminder(
                 member_id=reminder.member.id,

@@ -47,6 +47,25 @@ export function AccountActions({ user }: { user: StaffUser }) {
           Resend invitation
         </Button>
       )}
+      {user.is_active && !user.invitation_pending && (
+        <Button
+          variant={user.locked_until ? "primary" : "secondary"}
+          size="sm"
+          className="w-full"
+          disabled={pending}
+          onClick={() =>
+            act(
+              `${user.locked_until ? `Unlock sign-in for ${user.full_name} and email` : `Email ${user.full_name}`} a password reset link at ${user.email}? Only they receive the link. Their current password keeps working until they change it.`,
+              () => apiFetch(`${base}/password-reset`, { method: "POST" }),
+              user.locked_until
+                ? "Unlocked. A password reset link has been emailed to them."
+                : "A password reset link has been emailed to them.",
+            )
+          }
+        >
+          {user.locked_until ? "Unlock and send reset link" : "Send password reset link"}
+        </Button>
+      )}
       {user.is_active && (
         <Button
           variant="secondary"

@@ -390,6 +390,7 @@ def _confirmation_email(
     else:
         status = "Your registration is confirmed."
     return EmailMessage(
+        category="event.registration",
         to=registration.booker_email,
         subject=f"Registration {registration.reference}: {event.title}",
         text=(

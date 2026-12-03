@@ -9,7 +9,7 @@ import { can, requireStaff } from "@/lib/auth/session";
 import { PageSkeleton } from "../page-skeleton";
 import { NoticeBoard } from "./notice-board";
 
-export const metadata: Metadata = { title: "Member notices" };
+export const metadata: Metadata = { title: "Portal notices" };
 
 async function NoticesContent() {
   const me = await requireStaff();
@@ -18,8 +18,8 @@ async function NoticesContent() {
   return (
     <>
       <PageHeader
-        title="Member notices"
-        description="Messages shown on members' portal dashboards. Email and SMS announcements come with the notifications module."
+        title="Portal notices"
+        description="Messages shown on members' portal dashboards. To email or text members as well, use Announcements."
       />
       <NoticeBoard notices={notices} />
     </>

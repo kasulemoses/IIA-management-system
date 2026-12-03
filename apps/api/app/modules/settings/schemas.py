@@ -24,6 +24,10 @@ class OrganisationOut(BaseModel):
     grace_period_days: int
     reactivation_after_years: int
     renewal_reminder_days: list[int]
+    event_reminder_days: list[int]
+    event_payment_reminder_every_days: int
+    birthday_greetings: bool
+    daily_jobs_hour: int
     letter_signatory_name: str
     letter_signatory_title: str
     updated_at: datetime
@@ -51,6 +55,10 @@ class OrganisationUpdate(BaseModel):
     grace_period_days: int | None = Field(default=None, ge=0, le=365)
     reactivation_after_years: int | None = Field(default=None, ge=1, le=10)
     renewal_reminder_days: list[int] | None = Field(default=None, max_length=10)
+    event_reminder_days: list[int] | None = Field(default=None, max_length=6)
+    event_payment_reminder_every_days: int | None = Field(default=None, ge=0, le=60)
+    birthday_greetings: bool | None = None
+    daily_jobs_hour: int | None = Field(default=None, ge=0, le=23)
     letter_signatory_name: str | None = Field(default=None, max_length=200)
     letter_signatory_title: str | None = Field(default=None, max_length=200)
 
@@ -61,6 +69,15 @@ class OrganisationUpdate(BaseModel):
             return None
         if any(d < -365 or d > 365 for d in value):
             raise ValueError("Reminder days must be between -365 and 365.")
+        return sorted(set(value), reverse=True)
+
+    @field_validator("event_reminder_days")
+    @classmethod
+    def _event_days(cls, value: list[int] | None) -> list[int] | None:
+        if value is None:
+            return None
+        if any(d < 0 or d > 90 for d in value):
+            raise ValueError("Event reminder days must be between 0 and 90.")
         return sorted(set(value), reverse=True)
 
 

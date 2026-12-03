@@ -63,8 +63,13 @@ In the API service, under **Variables**:
 | `SECRET_KEY` | Output of `python3 -c "import secrets; print(secrets.token_urlsafe(48))"`. **Keep it safe and never change it**: it encrypts two-step verification secrets |
 | `WEB_BASE_URL` | The web app's public URL, e.g. `https://<project>.vercel.app` (used in email links) |
 | `CORS_ORIGINS` | Same as `WEB_BASE_URL` |
-| `EMAIL_BACKEND` | `console` until SMTP details are available, then `smtp` |
-| `EMAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_USE_TLS` | When email is set up |
+| `EMAIL_BACKEND` | `console` (emails only written to the log) until email is set up, then `smtp` or `firestore` (see "Email and SMS" below) |
+| `EMAIL_FROM` | Sender shown to recipients, e.g. `IIA Uganda <no-reply@iia-uganda.org>` |
+| `EMAIL_REPLY_TO` | Optional: where replies go, e.g. the office address |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_USE_TLS` | Only with `EMAIL_BACKEND=smtp` |
+| `FIREBASE_SERVICE_ACCOUNT_JSON`, `FIRESTORE_MAIL_COLLECTION` | Only with `EMAIL_BACKEND=firestore` |
+| `SMS_BACKEND` | `console` (SMS recorded, not sent) until the SMS provider is connected |
+| `SMS_SENDER_ID` | Optional: the sender name approved by the SMS provider |
 
 The app refuses to start in production without a proper `SECRET_KEY`. That's deliberate.
 
@@ -94,22 +99,40 @@ Set `WEB_BASE_URL` first, so the link points at the web app rather than `localho
 
 **Create a second administrator the same way** (run `create-admin` again with another person's email). Approvals follow the two-person rule: nobody can approve their own request. Finance officer, Management and administrator roles, price changes and invoice voids all need approval, so with only one administrator they can never be granted or done. Staff & roles shows a warning while fewer than two people can approve.
 
-## Daily renewal reminders (Railway cron)
+## Email and SMS
 
-Reminders are sent by a command that is safe to run more than once a day:
+Every email and SMS is first saved in the database (the outbox) together with the action that caused it, then sent by a background sender inside the API service. If the email service is down, messages wait and are retried for several hours (after 1, 5 and 15 minutes, then 1, 3 and 6 hours), so nothing is lost. Staff see every message, its status and any error under **Messages**; administrators can send a failed message again or cancel one that is waiting. Messages containing a sign-in or password link are listed without their text.
+
+**Email options** (`EMAIL_BACKEND`):
+
+- `smtp`: send through any SMTP server (Google Workspace, Microsoft 365, Brevo, Mailgun, ...). Set the `SMTP_*` variables.
+- `firestore`: hand each email to the Firebase **Trigger Email** extension, which sends it with the SMTP account configured in the extension. Install the extension in the Firebase project, then create a service account with the *Cloud Datastore User* role (Google Cloud console → IAM → Service accounts → Keys → Add key → JSON). Paste the whole JSON file as `FIREBASE_SERVICE_ACCOUNT_JSON` (it is a secret: put it only in Railway's variables, never in the repository). `FIRESTORE_MAIL_COLLECTION` must match the extension's collection (default `mail`). Attachments over about 700 KB can't go this way; such emails are marked failed with that reason.
+- `console`: nothing is delivered; emails are written to the server log and marked **Log only** under Messages.
+
+**SMS**: until the SMS provider (Afro SMS) gives API access, `SMS_BACKEND=console` records each SMS under Messages without sending it. Phone numbers are stored as `+256…`; numbers that can't be read as a phone number are skipped.
+
+## Daily reminders
+
+The background sender also runs the daily reminders once a day, from the hour set in **Settings → Reminders and greetings** (Kampala time):
+
+- renewal reminders (days set under Membership standing),
+- event reminders to confirmed attendees, with their ticket link,
+- payment reminders for event bookings still waiting for payment,
+- birthday greetings.
+
+Each person gets each reminder once, however often the job runs, and two API servers never run it twice on the same day. **No Railway cron service is needed any more**; if one was set up for `renewal-reminders`, it can be deleted (leaving it does no harm). The wording of each reminder can be changed under **Messages → Message wording**, and **Messages → Daily reminders** shows when each last ran, with a **Run now** button for administrators.
+
+Commands, for a one-off shell on Railway:
 
 ```bash
-python -m app.cli renewal-reminders
+python -m app.cli daily-jobs
 ```
 
-To run it every day, add a second service in the Railway project from the same repository, with **Root Directory** `/apps/api`, the same variables as the API service (at least `DATABASE_URL`, `SECRET_KEY`, `ENVIRONMENT`, `WEB_BASE_URL` and the email settings), and under **Settings → Deploy**:
+```bash
+python -m app.cli send-messages
+```
 
-| Setting | Value |
-|---|---|
-| Custom start command | `python -m app.cli renewal-reminders` |
-| Cron schedule | `0 6 * * *` (06:00 UTC = 09:00 in Kampala) |
-
-Until that is set up, staff can send the day's reminders from **Renewals → Send now**. Add `--dry-run` to see who would get one without sending.
+To stop the background sender on a server (for example a second copy used only for maintenance), set `BACKGROUND_WORKER=false`.
 
 ## Before go-live: clear the test data
 
@@ -143,6 +166,7 @@ Production was tested end to end with records named **TEST** (a member, an invoi
 - [ ] Joining fee confirmed with IIA Uganda (50,000 or 500,000)
 - [ ] Railway Postgres backups enabled
 - [ ] At least two people can approve requests (no warning on Staff & roles)
-- [ ] Daily renewal-reminder job scheduled (or staff know to press Send now)
+- [ ] Email set up (`EMAIL_BACKEND` is `smtp` or `firestore`), a test email received, and no **Log only** banner under Messages
+- [ ] Reminder days, payment reminders and birthday greetings checked in Settings, and the wording read under Messages → Message wording
 - [ ] Letter of good standing: fee set and activated in Fees & categories, signatory set in Settings
 - [ ] Test data cleared (see "Before go-live: clear the test data")

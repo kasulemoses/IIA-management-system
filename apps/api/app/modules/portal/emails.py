@@ -14,6 +14,8 @@ def _url(settings: Settings, path: str) -> str:
 def activation(member: Member, email: str, token: str, settings: Settings) -> EmailMessage:
     link = _url(settings, f"/activate?token={quote(token)}")
     return EmailMessage(
+        category="portal.activation",
+        sensitive=True,
         to=email,
         subject="Activate your IIA Uganda member portal account",
         text=(
@@ -31,6 +33,7 @@ def activation(member: Member, email: str, token: str, settings: Settings) -> Em
 
 def already_active(member: Member, email: str, settings: Settings) -> EmailMessage:
     return EmailMessage(
+        category="portal.account",
         to=email,
         subject="Your IIA Uganda member portal account",
         text=(
@@ -50,6 +53,7 @@ def profile_change_decided(
     outcome = "approved and your record is updated" if approved else "not approved"
     reason = f"\n\nNote from the secretariat: {note}" if note else ""
     return EmailMessage(
+        category="portal.profile_change",
         to=email,
         subject=f"Your profile change was {'approved' if approved else 'not approved'}",
         text=(
@@ -63,6 +67,7 @@ def profile_change_decided(
 
 def profile_change_submitted(member: Member, to: str, settings: Settings) -> EmailMessage:
     return EmailMessage(
+        category="portal.profile_change",
         to=to,
         subject=f"Profile change to review: {member.full_name}",
         text=(
@@ -85,6 +90,7 @@ def support_to_staff(
 ) -> EmailMessage:
     what = "New support request" if new else "Member replied"
     return EmailMessage(
+        category="support.staff_alert",
         to=to,
         subject=f"[{reference}] {what}: {subject}",
         text=(
@@ -106,6 +112,7 @@ def support_reply(
     request_id: str,
 ) -> EmailMessage:
     return EmailMessage(
+        category="support.reply",
         to=email,
         subject=f"[{reference}] Reply from IIA Uganda: {subject}",
         text=(

@@ -4,6 +4,7 @@ import type { ApprovalStatus, GrantStatus, StaffUser } from "@/lib/api/types";
 export function StaffStatusBadge({ user }: { user: StaffUser }) {
   if (!user.is_active) return <Badge tone="danger">Deactivated</Badge>;
   if (user.invitation_pending) return <Badge tone="warning">Invited</Badge>;
+  if (user.locked_until) return <Badge tone="danger">Sign-in locked</Badge>;
   return <Badge tone="success">Active</Badge>;
 }
 

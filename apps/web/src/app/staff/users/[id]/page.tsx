@@ -96,6 +96,12 @@ async function StaffMemberPageContent(props: PageProps<"/staff/users/[id]">) {
                 <dt className="text-fg-muted">Last sign-in</dt>
                 <dd>{formatDateTime(user.last_login_at)}</dd>
               </div>
+              {user.locked_until && (
+                <div className="flex justify-between gap-4">
+                  <dt className="text-fg-muted">Sign-in locked until</dt>
+                  <dd className="font-medium text-danger-700">{formatDateTime(user.locked_until)}</dd>
+                </div>
+              )}
               <div className="flex justify-between gap-4">
                 <dt className="text-fg-muted">Signed-in devices</dt>
                 <dd>{canManage ? sessions.length : "—"}</dd>

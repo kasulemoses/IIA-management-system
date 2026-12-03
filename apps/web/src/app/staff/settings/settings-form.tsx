@@ -53,6 +53,14 @@ export function SettingsForm({ org }: { org: Organisation }) {
             .map(Number),
           letter_signatory_name: text("letter_signatory_name"),
           letter_signatory_title: text("letter_signatory_title"),
+          event_reminder_days: String(f.get("event_reminder_days") ?? "")
+            .split(",")
+            .map((d) => d.trim())
+            .filter(Boolean)
+            .map(Number),
+          event_payment_reminder_every_days: Number(f.get("event_payment_reminder_every_days")),
+          birthday_greetings: f.get("birthday_greetings") === "on",
+          daily_jobs_hour: Number(f.get("daily_jobs_hour")),
         },
       });
       return true;
@@ -177,6 +185,48 @@ export function SettingsForm({ org }: { org: Organisation }) {
           <Field label="Their title" htmlFor="letter_signatory_title">
             <Input id="letter_signatory_title" name="letter_signatory_title" defaultValue={org.letter_signatory_title} />
           </Field>
+        </div>
+      </Card>
+      <Card>
+        <CardTitle>Reminders and greetings</CardTitle>
+        <p className="mt-1 text-sm text-fg-muted">
+          Sent automatically once a day. The wording is under Messages → Message wording.
+        </p>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <Field
+            label="Event reminders (days before the event)"
+            htmlFor="event_reminder_days"
+            hint="Comma-separated, e.g. 7, 1. Sent to confirmed attendees with their ticket link."
+          >
+            <Input id="event_reminder_days" name="event_reminder_days" defaultValue={org.event_reminder_days.join(", ")} />
+          </Field>
+          <Field
+            label="Remind unpaid bookings every (days)"
+            htmlFor="event_payment_reminder_every_days"
+            hint="Bookings waiting for payment. 0 turns these reminders off."
+          >
+            <Input
+              id="event_payment_reminder_every_days"
+              name="event_payment_reminder_every_days"
+              type="number"
+              min="0"
+              max="60"
+              defaultValue={org.event_payment_reminder_every_days}
+            />
+          </Field>
+          <Field label="Send at (Kampala time)" htmlFor="daily_jobs_hour" hint="Reminders go out from this hour each day.">
+            <Select id="daily_jobs_hour" name="daily_jobs_hour" defaultValue={org.daily_jobs_hour}>
+              {Array.from({ length: 24 }, (_, h) => (
+                <option key={h} value={h}>
+                  {String(h).padStart(2, "0")}:00
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <label className="flex items-center gap-2 self-end pb-2 text-sm">
+            <input type="checkbox" name="birthday_greetings" defaultChecked={org.birthday_greetings} className="size-4" />
+            Send members a birthday greeting
+          </label>
         </div>
       </Card>
       <Button type="submit" disabled={pending}>

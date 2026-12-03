@@ -50,6 +50,17 @@ class OrganisationSettings(Base):
         default=lambda: [60, 30, 14, 7, 0, -30],
         server_default="{60,30,14,7,0,-30}",
     )
+    # Event reminders: days before the event starts, to confirmed attendees.
+    event_reminder_days: Mapped[list[int]] = mapped_column(
+        ARRAY(Integer), default=lambda: [7, 1], server_default="{7,1}"
+    )
+    # Unpaid event registrations get a payment reminder every this many days (0 = off).
+    event_payment_reminder_every_days: Mapped[int] = mapped_column(
+        Integer, default=3, server_default="3"
+    )
+    birthday_greetings: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    # Hour of the day (Kampala time) when reminders and greetings go out.
+    daily_jobs_hour: Mapped[int] = mapped_column(Integer, default=8, server_default="8")
     # Who signs letters of good standing.
     letter_signatory_name: Mapped[str] = mapped_column(String(200), default="", server_default="")
     letter_signatory_title: Mapped[str] = mapped_column(

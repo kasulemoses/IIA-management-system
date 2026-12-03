@@ -265,6 +265,7 @@ def _send_letter(db: Session, letter: GoodStandingLetter, sender: EmailSender) -
         return
     sender.send(
         EmailMessage(
+            category="standing.letter",
             to=member.email,
             subject=f"Your letter of good standing {letter.number}",
             text=(

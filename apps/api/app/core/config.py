@@ -78,13 +78,33 @@ class Settings(BaseSettings):
     password_reset_token_minutes: int = Field(default=60, ge=5)
 
     # --- Email --------------------------------------------------------------
-    email_backend: Literal["console", "smtp", "memory"] = "console"
+    # console = only written to the server log (nothing is delivered).
+    # firestore = handed to the Firebase "Trigger Email" extension.
+    email_backend: Literal["console", "smtp", "firestore", "memory"] = "console"
     email_from: str = "IIA Uganda <no-reply@iia-uganda.local>"
+    email_reply_to: str | None = None
     smtp_host: str = "localhost"
     smtp_port: int = 1025
     smtp_username: str | None = None
     smtp_password: SecretStr | None = None
     smtp_use_tls: bool = False
+    # Firebase: the service account key (the whole JSON file as one value) and the
+    # collection the Trigger Email extension watches.
+    firebase_service_account_json: SecretStr | None = None
+    firestore_mail_collection: str = "mail"
+
+    # --- SMS ----------------------------------------------------------------
+    # console = only written to the server log. Afro SMS is added once API access is granted.
+    sms_backend: Literal["console", "memory"] = "console"
+    sms_sender_id: str = "IIA-UGANDA"
+    sms_default_country_code: str = "256"
+
+    # --- Message delivery ---------------------------------------------------
+    # The API process sends queued messages and runs the daily jobs in a
+    # background thread. None = on everywhere except tests.
+    background_worker: bool | None = None
+    outbox_poll_seconds: float = Field(default=10, gt=0)
+    outbox_max_attempts: int = Field(default=8, ge=1)
 
     @field_validator("database_url")
     @classmethod
@@ -109,6 +129,12 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.environment is Environment.PRODUCTION
+
+    @property
+    def background_worker_enabled(self) -> bool:
+        if self.background_worker is not None:
+            return self.background_worker
+        return self.environment is not Environment.TEST
 
     @property
     def cookie_secure(self) -> bool:

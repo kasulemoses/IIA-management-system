@@ -17,14 +17,18 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.core.db import get_sessionmaker
-from app.core.email import EmailSender, get_email_sender
+from app.core.email import EmailSender, get_email_transport
 from app.core.permissions import SystemRole
 from app.core.request_meta import RequestMeta
+from app.core.sms import get_sms_transport
 from app.modules.access.service import bootstrap_grant
 from app.modules.audit import service as audit
 from app.modules.identity import emails
 from app.modules.identity.models import TokenPurpose, User, UserType
 from app.modules.identity.service import issue_token
+from app.modules.messaging.delivery import deliver_due
+from app.modules.messaging.jobs import run_jobs_now
+from app.modules.messaging.outbox import OutboxEmailSender
 from app.modules.renewals import service as renewals
 
 
@@ -90,7 +94,7 @@ def new_invite_link(db: Session, *, email: str, settings: Settings) -> str:
     return emails.invitation_link(settings, token)
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None) -> int:  # noqa: PLR0911 - one return per command
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     sub = parser.add_subparsers(dest="command", required=True)
     admin = sub.add_parser(
@@ -110,6 +114,16 @@ def main(argv: list[str] | None = None) -> int:
         help="Email the renewal reminders due today (safe to run more than once a day)",
     )
     reminders.add_argument("--dry-run", action="store_true", help="List them without sending")
+    sub.add_parser(
+        "send-messages",
+        aliases=["send_messages"],
+        help="Send queued emails and SMS now (the API normally does this by itself)",
+    )
+    sub.add_parser(
+        "daily-jobs",
+        aliases=["daily_jobs"],
+        help="Run today's reminders and greetings now (each is still sent only once)",
+    )
     args = parser.parse_args(argv)
 
     if args.command in {"create-admin", "create_admin"}:
@@ -118,7 +132,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             with get_sessionmaker()() as db, db.begin():
                 link = create_admin(
-                    db, email=email, name=name, settings=settings, sender=get_email_sender()
+                    db, email=email, name=name, settings=settings, sender=OutboxEmailSender(db)
                 )
         except SetupError as exc:
             print(exc, file=sys.stderr)
@@ -142,7 +156,7 @@ def main(argv: list[str] | None = None) -> int:
             due = renewals.send_reminders(
                 db,
                 settings=settings,
-                sender=get_email_sender(),
+                sender=OutboxEmailSender(db),
                 meta=RequestMeta(),
                 dry_run=args.dry_run,
             )
@@ -150,6 +164,25 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{verb} {len(due)} renewal reminder(s).")
         for r in due:
             print(f"  {r.member.full_name} <{r.member.email}>: {renewals.describe(r)}")
+        return 0
+    if args.command in {"send-messages", "send_messages"}:
+        settings = get_settings()
+        count = deliver_due(
+            get_sessionmaker(),
+            email=get_email_transport(),
+            sms=get_sms_transport(),
+            settings=settings,
+            limit=10_000,
+        )
+        print(f"Tried {count} queued message(s). See the Messages page for the results.")
+        return 0
+    if args.command in {"daily-jobs", "daily_jobs"}:
+        settings = get_settings()
+        with get_sessionmaker()() as db, db.begin():
+            results = run_jobs_now(db, settings)
+        for job, result in results.items():
+            print(f"  {job.replace('_', ' ')}: {result}")
+        print("Queued. The API sends them, or run: python -m app.cli send-messages")
         return 0
     return 2
 

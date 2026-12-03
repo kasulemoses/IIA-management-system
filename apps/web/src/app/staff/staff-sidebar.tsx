@@ -1,7 +1,7 @@
 import { SidebarFooter } from "@/components/shell/app-shell";
 import { SideNav, SideNavSkeleton, type SideNavGroup } from "@/components/shell/side-nav";
 import { serverFetch } from "@/lib/api/server";
-import type { ApplicationCounts, Approval, Page } from "@/lib/api/types";
+import type { ApplicationCounts, Approval, DeliverySummary, Page } from "@/lib/api/types";
 import { can, requireStaff } from "@/lib/auth/session";
 
 import { SignOutButton } from "./sign-out-button";
@@ -17,7 +17,7 @@ function initials(name: string): string {
 
 /** Numbers that need someone's attention; a failure here never breaks the menu. */
 async function attention(me: Awaited<ReturnType<typeof requireStaff>>) {
-  const [approvals, applications, support] = await Promise.all([
+  const [approvals, applications, support, messages] = await Promise.all([
     can(me, "approvals.decide")
       ? serverFetch<Page<Approval>>("/approvals?status=pending&page_size=50").catch(() => null)
       : null,
@@ -25,11 +25,13 @@ async function attention(me: Awaited<ReturnType<typeof requireStaff>>) {
     can(me, "support.manage")
       ? serverFetch<Record<string, number>>("/support-requests/counts").catch(() => null)
       : null,
+    can(me, "messages.read") ? serverFetch<DeliverySummary>("/messaging/summary").catch(() => null) : null,
   ]);
   return {
     approvals: approvals?.items.filter((a) => a.requested_by.id !== me.user.id).length ?? 0,
     applications: applications?.counts.submitted ?? 0,
     support: support?.open ?? 0,
+    failedMessages: messages?.failed ?? 0,
   };
 }
 
@@ -71,13 +73,19 @@ export async function StaffSidebar() {
       ],
     },
     {
-      label: "Members' requests",
+      label: "Communication",
       items: [
         ...(can(me, "support.manage")
           ? [{ href: "/staff/support", label: "Support requests", icon: "support" as const, count: counts.support }]
           : []),
+        ...(can(me, "announcements.write")
+          ? [{ href: "/staff/announcements", label: "Announcements", icon: "announce" as const }]
+          : []),
         ...(can(me, "notifications.send")
-          ? [{ href: "/staff/notices", label: "Member notices", icon: "notices" as const }]
+          ? [{ href: "/staff/notices", label: "Portal notices", icon: "notices" as const }]
+          : []),
+        ...(can(me, "messages.read")
+          ? [{ href: "/staff/messages", label: "Messages", icon: "mail" as const, count: counts.failedMessages }]
           : []),
       ],
     },

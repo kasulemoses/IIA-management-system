@@ -116,6 +116,7 @@ def suspend_or_resign(body: LeaveIn, me: Me, db: DbSession, sender: Sender, meta
         done = "suspended" if body.action == Lifecycle.SUSPENDED else "resigned from"
         sender.send(
             EmailMessage(
+                category="membership.staff_alert",
                 to=to,
                 subject=f"{me.member.full_name} {done} their membership",
                 text=(

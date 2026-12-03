@@ -43,6 +43,8 @@ class Permission(StrEnum):
     REPORTS_FINANCE = "reports.finance"
     CONTENT_MANAGE = "content.manage"
     NOTIFICATIONS_SEND = "notifications.send"
+    MESSAGES_READ = "messages.read"
+    ANNOUNCEMENTS_WRITE = "announcements.write"
     SUPPORT_MANAGE = "support.manage"
 
 
@@ -70,7 +72,9 @@ PERMISSION_DESCRIPTIONS: dict[Permission, str] = {
     Permission.REPORTS_READ: "View operational reports",
     Permission.REPORTS_FINANCE: "View financial reports",
     Permission.CONTENT_MANAGE: "Edit website pages, news and announcements",
-    Permission.NOTIFICATIONS_SEND: "Send notices to members and attendees",
+    Permission.NOTIFICATIONS_SEND: "Publish portal notices and edit reminder wording",
+    Permission.ANNOUNCEMENTS_WRITE: "Write announcements (sent only after approval)",
+    Permission.MESSAGES_READ: "View the log of emails and SMS sent",
     Permission.SUPPORT_MANAGE: "Read and answer member support requests",
 }
 
@@ -109,6 +113,8 @@ SYSTEM_ROLE_PERMISSIONS: dict[SystemRole, frozenset[str]] = {
             P.REPORTS_READ,
             P.REPORTS_FINANCE,
             P.NOTIFICATIONS_SEND,
+            P.ANNOUNCEMENTS_WRITE,
+            P.MESSAGES_READ,
             P.SUPPORT_MANAGE,
         }
     ),
@@ -121,6 +127,8 @@ SYSTEM_ROLE_PERMISSIONS: dict[SystemRole, frozenset[str]] = {
             P.EVENTS_READ,
             P.REPORTS_READ,
             P.SUPPORT_MANAGE,
+            P.ANNOUNCEMENTS_WRITE,
+            P.MESSAGES_READ,
         }
     ),
     SystemRole.FINANCE_OFFICER: frozenset(
@@ -146,6 +154,7 @@ SYSTEM_ROLE_PERMISSIONS: dict[SystemRole, frozenset[str]] = {
             P.APPROVALS_READ,
             P.REPORTS_READ,
             P.SUPPORT_MANAGE,
+            P.ANNOUNCEMENTS_WRITE,
         }
     ),
     SystemRole.CHECKIN_STAFF: frozenset({P.CHECKIN_SCAN}),

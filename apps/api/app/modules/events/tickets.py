@@ -302,6 +302,7 @@ def send_tickets(
     filename = f"tickets-{registration.reference}.pdf"
     sender.send(
         EmailMessage(
+            category="event.tickets",
             to=registration.booker_email,
             subject=f"Your tickets: {event.title}",
             text=(
@@ -323,6 +324,7 @@ def send_tickets(
             continue
         sender.send(
             EmailMessage(
+                category="event.tickets",
                 to=email,
                 subject=f"Your ticket: {event.title}",
                 text=(

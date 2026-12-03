@@ -20,6 +20,8 @@ def staff_invitation(
 ) -> EmailMessage:
     link = invitation_link(settings, token)
     return EmailMessage(
+        category="staff.invitation",
+        sensitive=True,
         to=user.email,
         subject="You have been invited to the IIA Uganda staff portal",
         text=(
@@ -38,6 +40,8 @@ def staff_invitation(
 def password_reset(user: User, token: str, settings: Settings) -> EmailMessage:
     link = _link(settings, "/reset-password", token)
     return EmailMessage(
+        category="auth.password_reset",
+        sensitive=True,
         to=user.email,
         subject="Reset your IIA Uganda password",
         text=(

@@ -228,6 +228,7 @@ def delete_draft(db: Session, *, actor: User, invoice_id: uuid.UUID, meta: Reque
 def invoice_email(org: OrganisationSettings, invoice: Invoice, pdf: bytes) -> EmailMessage:
     assert invoice.customer_email and invoice.number  # noqa: S101 - checked by caller
     return EmailMessage(
+        category="billing.invoice",
         to=invoice.customer_email,
         subject=f"Invoice {invoice.number} from {org.short_name}",
         text=(

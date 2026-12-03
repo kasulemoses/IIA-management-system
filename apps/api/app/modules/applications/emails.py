@@ -17,6 +17,8 @@ def resume_link(settings: Settings, token: str) -> str:
 
 def started(app: Application, token: str, settings: Settings) -> EmailMessage:
     return EmailMessage(
+        category="application.link",
+        sensitive=True,
         to=app.email,
         subject=f"Your IIA Uganda membership application {app.reference}",
         text=(
@@ -32,6 +34,8 @@ def started(app: Application, token: str, settings: Settings) -> EmailMessage:
 
 def resume(app: Application, token: str, settings: Settings) -> EmailMessage:
     return EmailMessage(
+        category="application.link",
+        sensitive=True,
         to=app.email,
         subject=f"Continue your application {app.reference}",
         text=(
@@ -53,6 +57,7 @@ def submitted(app: Application, invoice_number: str | None, settings: Settings) 
         else ""
     )
     return EmailMessage(
+        category="application.submitted",
         to=app.email,
         subject=f"Application {app.reference} received",
         text=(
@@ -67,6 +72,7 @@ def submitted(app: Application, invoice_number: str | None, settings: Settings) 
 def to_staff(app: Application, to: str, settings: Settings, *, resubmitted: bool) -> EmailMessage:
     what = "corrected and resubmitted" if resubmitted else "submitted"
     return EmailMessage(
+        category="application.staff_alert",
         to=to,
         subject=f"Membership application {app.reference} {what}",
         text=(
@@ -78,6 +84,8 @@ def to_staff(app: Application, to: str, settings: Settings, *, resubmitted: bool
 
 def returned(app: Application, token: str, settings: Settings) -> EmailMessage:
     return EmailMessage(
+        category="application.returned",
+        sensitive=True,
         to=app.email,
         subject=f"Please update your application {app.reference}",
         text=(
@@ -93,6 +101,7 @@ def returned(app: Application, token: str, settings: Settings) -> EmailMessage:
 
 def approved(app: Application, settings: Settings) -> EmailMessage:
     return EmailMessage(
+        category="application.approved",
         to=app.email,
         subject="Welcome to IIA Uganda: your application is approved",
         text=(
@@ -110,6 +119,7 @@ def approved(app: Application, settings: Settings) -> EmailMessage:
 def rejected(app: Application, settings: Settings) -> EmailMessage:
     del settings
     return EmailMessage(
+        category="application.rejected",
         to=app.email,
         subject=f"Your application {app.reference}",
         text=(
