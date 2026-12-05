@@ -41,7 +41,7 @@ async function EventPicker({ selected }: { selected?: string }) {
         </option>
         {events.map((e) => (
           <option key={e.id} value={e.id}>
-            {e.title} ({formatDate(e.starts_at)})
+            {e.title} ({formatDate(e.starts_at)}){e.status === "cancelled" ? " (cancelled)" : ""}
           </option>
         ))}
       </Select>
