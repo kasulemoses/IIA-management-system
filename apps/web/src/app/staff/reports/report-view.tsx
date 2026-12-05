@@ -15,7 +15,8 @@ export function formatCell(value: ReportCell | undefined, kind: ReportKind, bare
     case "money":
       return bare ? formatMoney(value).replace(/^UGX /, "") : formatMoney(value);
     case "number":
-      return typeof value === "number" ? value.toLocaleString("en-US") : String(value);
+      // Decimal amounts arrive as strings like "12.50"; show them as 12.5.
+      return Number.isFinite(Number(value)) ? Number(value).toLocaleString("en-US") : String(value);
     case "percent":
       return `${value}%`;
     case "date":
