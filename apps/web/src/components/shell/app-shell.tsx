@@ -16,9 +16,12 @@ export function AppShell({
   sidebar,
   home,
   subtitle,
+  action,
   children,
 }: {
   sidebar: ReactNode;
+  /** Shown beside the brand on desktop and in the phone top bar (e.g. the bell). */
+  action?: ReactNode;
   home: string;
   subtitle: string;
   children: ReactNode;
@@ -30,7 +33,9 @@ export function AppShell({
     <div className="flex min-h-screen flex-1">
       <div className="fixed inset-x-0 top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-surface/95 px-4 backdrop-blur md:hidden">
         <BrandMark href={home} subtitle={subtitle} />
-        <button
+        <div className="flex items-center gap-1">
+          {action}
+          <button
           type="button"
           className="grid size-10 place-items-center rounded-lg hover:bg-surface-muted"
           aria-label={open ? "Close menu" : "Open menu"}
@@ -39,6 +44,7 @@ export function AppShell({
         >
           {open ? <X className="size-5" /> : <Menu className="size-5" />}
         </button>
+        </div>
       </div>
 
       {open && (
@@ -59,8 +65,9 @@ export function AppShell({
           open ? "translate-x-0 shadow-2xl" : "-translate-x-full",
         )}
       >
-        <div className="flex h-16 shrink-0 items-center border-b border-border px-5">
+        <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border px-5">
           <BrandMark href={home} subtitle={subtitle} />
+          {action && <div className="-mr-2 hidden md:block">{action}</div>}
         </div>
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 py-5">{sidebar}</div>
       </aside>

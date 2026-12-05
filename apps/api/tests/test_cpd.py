@@ -20,6 +20,7 @@ from app.modules.identity.service import create_session
 from app.modules.membership.models import Member
 from app.modules.messaging.jobs import send_cpd_reminders
 from app.modules.messaging.models import OutboundMessage
+from app.modules.notifications.models import MemberNotification
 from app.modules.settings.service import get_org, local_today
 from tests.conftest import ClientFactory
 from tests.factories import MakeStaff, SignIn
@@ -170,6 +171,12 @@ def test_certificates_go_to_paid_attendees_and_credit_cpd(
     listing = officer.get(f"{E}/{event['id']}/certificates").json()
     states = {r["full_name"]: r["state"] for r in listing["rows"]}
     assert states == {"Jane Nakato": "issued", "Carl Mugisha": "awaiting_payment"}
+
+    bell = db_session.scalars(
+        select(MemberNotification).where(MemberNotification.member_id == jane.id)
+    ).all()
+    assert [n.title for n in bell] == ["Your certificate for Risk Summit is ready"]
+    assert bell[0].body == "8 CPD hours added to your CPD record."
 
     cpd = officer.get(f"{M}/{jane.id}/cpd").json()
     assert Decimal(cpd["approved"]) == 8

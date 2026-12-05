@@ -38,6 +38,7 @@ from app.modules.identity.models import User
 from app.modules.membership import member_service
 from app.modules.membership.models import Lifecycle, Member, MembershipCategory
 from app.modules.membership.status import GOOD_STANDING, LABELS
+from app.modules.notifications import service as notifications
 from app.modules.settings.service import get_org, next_number
 from app.modules.standing.models import GoodStandingLetter, LetterStatus
 
@@ -286,6 +287,14 @@ def _issue(db: Session, letter: GoodStandingLetter, sender: EmailSender | None) 
     letter.issued_at = utcnow()
     letter.valid_until = member.paid_through
     db.flush()
+    notifications.notify(
+        db,
+        member.id,
+        kind="standing.letter",
+        title=f"Your letter of good standing {letter.number} is ready",
+        body="Download it under Card & letters.",
+        link="/portal/card",
+    )
     audit.record(
         db,
         action="standing.letter_issued",

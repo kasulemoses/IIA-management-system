@@ -29,6 +29,7 @@ from app.modules.identity.router import router as auth_router
 from app.modules.membership.router import router as membership_router
 from app.modules.messaging.router import router as messaging_router
 from app.modules.messaging.worker import BackgroundWorker
+from app.modules.notifications.router import router as notifications_router
 from app.modules.portal.membership_router import router as portal_membership_router
 from app.modules.portal.router import public_router as public_portal_router
 from app.modules.portal.router import router as portal_router
@@ -118,6 +119,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         cpd_router,
         portal_cpd_router,
         public_cpd_router,
+        notifications_router,
     ):
         api.include_router(router)
     app.include_router(api)

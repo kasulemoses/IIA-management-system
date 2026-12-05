@@ -153,7 +153,7 @@ Notifications (9) and reports (10) are started as infrastructure in Phases 1–2
 - [ ] **Afro SMS adapter.** Needs Afro SMS's API documentation and keys, and a sender ID registered with the UCC. The outbox, phone formatting and SMS texts are ready; only the call to Afro SMS is missing. Until then SMS are recorded, not sent.
 - [x] **Removed the Firebase (Firestore) email option.** Google is retiring Firebase Extensions (shutdown 31 March 2027); email goes through SMTP only.
 - [ ] **Live check once email works:** a test email (inbox, not spam), and one announcement approved end to end by a second person.
-- [ ] **Decide on in-app notifications for members** (a bell for "invoice ready", "application approved" and the like). Today "in-app" means announcements posted as portal notices.
+- [x] **In-app notifications for members.** A bell in the member portal lists new invoices, payments received, certificates, CPD decisions, letters, profile-change decisions and support replies (`member_notifications`), plus a link to unread notices. Emails still go out as before.
 
 **Phase 11 (CPD & certificates)**: built, with these left for later:
 

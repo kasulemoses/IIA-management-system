@@ -39,6 +39,7 @@ from app.modules.identity.service import users_by_id
 from app.modules.membership import member_service
 from app.modules.membership.models import Member, MembershipCategory, Organisation
 from app.modules.membership.status import GOOD_STANDING, LABELS, MemberStatus
+from app.modules.notifications import service as notifications
 from app.modules.portal import emails
 from app.modules.portal.models import (
     ChangeStatus,
@@ -337,6 +338,16 @@ def decide_change(
     request.decided_by_id = actor.id
     request.decided_at = utcnow()
     request.decision_note = (note or "").strip() or None
+    notifications.notify(
+        db,
+        member.id,
+        kind="profile.approved" if approve else "profile.rejected",
+        title="Your profile change was approved"
+        if approve
+        else "Your profile change was not approved",
+        body=request.decision_note or "",
+        link="/portal/profile",
+    )
     audit.record(
         db,
         action="portal.profile_change_approved" if approve else "portal.profile_change_rejected",
@@ -1072,6 +1083,14 @@ def staff_reply(
         request.closed_by_id = actor.id
     else:
         request.status = SupportStatus.ANSWERED
+    notifications.notify(
+        db,
+        member.id,
+        kind="support.reply",
+        title=f"New reply on {request.reference}",
+        body=request.subject,
+        link=f"/portal/support/{request.id}",
+    )
     audit.record(
         db,
         action="portal.support_answered",

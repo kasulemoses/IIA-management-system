@@ -52,6 +52,7 @@ from app.modules.membership.models import Member
 from app.modules.membership.status import GOOD_STANDING, status_filter
 from app.modules.messaging import templates
 from app.modules.messaging.outbox import OutboxEmailSender
+from app.modules.notifications import service as notifications
 from app.modules.settings.service import get_org, local_today, next_number
 
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -225,6 +226,18 @@ def _issue(
     db.add(cert)
     if member is not None:
         _credit(db, event, attendee, member)
+        notifications.notify(
+            db,
+            member.id,
+            kind="cpd.certificate",
+            title=f"Your certificate for {event.title} is ready",
+            body=(
+                f"{hours_text(cert.cpd_hours)} added to your CPD record."
+                if cert.cpd_hours
+                else "Download it under CPD & certificates."
+            ),
+            link="/portal/cpd",
+        )
     db.flush()
     if sender is not None:
         _send(db, cert, attendee, sender)
@@ -596,6 +609,14 @@ def approve(
     record.reviewed_at = utcnow()
     record.review_note = (note or "").strip() or None
     member = db.get_one(Member, record.member_id)
+    notifications.notify(
+        db,
+        member.id,
+        kind="cpd.approved",
+        title=f"{format_hours(record.hours)} CPD hours approved",
+        body=record.title + (f". Note: {record.review_note}" if record.review_note else ""),
+        link="/portal/cpd",
+    )
     audit.record(
         db,
         action="cpd.approved",
@@ -618,6 +639,14 @@ def reject(
     record.reviewed_at = utcnow()
     record.review_note = note.strip()
     member = db.get_one(Member, record.member_id)
+    notifications.notify(
+        db,
+        member.id,
+        kind="cpd.rejected",
+        title="A CPD submission was not accepted",
+        body=f"{record.title}. Reason: {record.review_note}",
+        link="/portal/cpd",
+    )
     audit.record(
         db,
         action="cpd.rejected",

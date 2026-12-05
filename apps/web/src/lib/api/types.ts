@@ -1533,3 +1533,21 @@ export interface CertificateCheck {
   cpd_hours: string | null;
   issued_on: string;
 }
+
+// --- Member notifications (the bell) ---------------------------------------------------
+
+export interface MemberNotification {
+  id: string;
+  kind: string;
+  title: string;
+  body: string;
+  link: string | null;
+  created_at: string;
+  read_at: string | null;
+}
+
+export interface MemberNotifications {
+  unread: number;
+  unread_notices: number;
+  items: MemberNotification[];
+}

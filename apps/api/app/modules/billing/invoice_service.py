@@ -36,6 +36,7 @@ from app.modules.billing.money import ZERO, format_amount, line_amounts, q
 from app.modules.billing.pdf import invoice_pdf
 from app.modules.identity.models import User
 from app.modules.identity.principal import Principal
+from app.modules.notifications import service as notifications
 from app.modules.settings.models import OrganisationSettings
 from app.modules.settings.service import get_org, local_today, next_number
 
@@ -276,6 +277,7 @@ def issue(
         entity_type="invoice",
         entity_id=invoice.id,
     )
+    notifications.invoice_issued(db, invoice)
     if send_email and invoice.customer_email:
         pdf = invoice_pdf(org, invoice, get_lines(db, invoice.id))
         sender.send(invoice_email(org, invoice, pdf))

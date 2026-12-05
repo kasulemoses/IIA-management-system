@@ -46,6 +46,7 @@ from app.modules.messaging.models import (
     OutboundMessage,
     SentReminder,
 )
+from app.modules.notifications.models import MemberNotification
 from app.modules.portal.models import (
     Notice,
     NoticeRead,
@@ -78,6 +79,7 @@ __all__ = [
     "JobRun",
     "Member",
     "MemberImport",
+    "MemberNotification",
     "MembershipCategory",
     "MembershipPeriod",
     "MessageTemplate",
