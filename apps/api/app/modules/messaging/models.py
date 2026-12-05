@@ -68,7 +68,7 @@ class OutboundMessage(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     last_error: Mapped[str | None] = mapped_column(Text)
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # Which backend handled it ("smtp", "firestore", "console", ...). "console"
+    # Which backend handled it ("smtp", "console", ...). "console"
     # means it was only written to the server log, not delivered.
     backend: Mapped[str | None] = mapped_column(String(20))
     provider_ref: Mapped[str | None] = mapped_column(String(300))

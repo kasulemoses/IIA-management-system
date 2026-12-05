@@ -63,11 +63,10 @@ In the API service, under **Variables**:
 | `SECRET_KEY` | Output of `python3 -c "import secrets; print(secrets.token_urlsafe(48))"`. **Keep it safe and never change it**: it encrypts two-step verification secrets |
 | `WEB_BASE_URL` | The web app's public URL, e.g. `https://<project>.vercel.app` (used in email links) |
 | `CORS_ORIGINS` | Same as `WEB_BASE_URL` |
-| `EMAIL_BACKEND` | `console` (emails only written to the log) until email is set up, then `smtp` or `firestore` (see "Email and SMS" below) |
+| `EMAIL_BACKEND` | `console` (emails only written to the log) until email is set up, then `smtp` (see "Email and SMS" below) |
 | `EMAIL_FROM` | Sender shown to recipients, e.g. `IIA Uganda <no-reply@iia-uganda.org>` |
 | `EMAIL_REPLY_TO` | Optional: where replies go, e.g. the office address |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_USE_TLS` | Only with `EMAIL_BACKEND=smtp` |
-| `FIREBASE_SERVICE_ACCOUNT_JSON`, `FIRESTORE_MAIL_COLLECTION` | Only with `EMAIL_BACKEND=firestore` |
 | `SMS_BACKEND` | `console` (SMS recorded, not sent) until the SMS provider is connected |
 | `SMS_SENDER_ID` | Optional: the sender name approved by the SMS provider |
 
@@ -106,7 +105,6 @@ Every email and SMS is first saved in the database (the outbox) together with th
 **Email options** (`EMAIL_BACKEND`):
 
 - `smtp`: send through any SMTP server (Google Workspace, Microsoft 365, Brevo, Mailgun, ...). Set the `SMTP_*` variables.
-- `firestore`: hand each email to the Firebase **Trigger Email** extension, which sends it with the SMTP account configured in the extension. Install the extension in the Firebase project, then create a service account with the *Cloud Datastore User* role (Google Cloud console → IAM → Service accounts → Keys → Add key → JSON). Paste the whole JSON file as `FIREBASE_SERVICE_ACCOUNT_JSON` (it is a secret: put it only in Railway's variables, never in the repository). `FIRESTORE_MAIL_COLLECTION` must match the extension's collection (default `mail`). Attachments over about 700 KB can't go this way; such emails are marked failed with that reason.
 - `console`: nothing is delivered; emails are written to the server log and marked **Log only** under Messages.
 
 **SMS**: until the SMS provider (Afro SMS) gives API access, `SMS_BACKEND=console` records each SMS under Messages without sending it. Phone numbers are stored as `+256…`; numbers that can't be read as a phone number are skipped.
@@ -177,7 +175,7 @@ Production was tested end to end with records named **TEST** (a member, an invoi
 - [ ] Joining fee confirmed with IIA Uganda (50,000 or 500,000)
 - [ ] Railway Postgres backups enabled
 - [ ] At least two people can approve requests (no warning on Staff & roles)
-- [ ] Email set up (`EMAIL_BACKEND` is `smtp` or `firestore`), a test email received, and no **Log only** banner under Messages
+- [ ] Email set up (`EMAIL_BACKEND` is `smtp`), a test email received, and no **Log only** banner under Messages
 - [ ] Reminder days, payment reminders and birthday greetings checked in Settings, and the wording read under Messages → Message wording
 - [ ] Letter of good standing: fee set and activated in Fees & categories, signatory set in Settings
 - [ ] Test data cleared (see "Before go-live: clear the test data")

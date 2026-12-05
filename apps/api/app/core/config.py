@@ -79,8 +79,7 @@ class Settings(BaseSettings):
 
     # --- Email --------------------------------------------------------------
     # console = only written to the server log (nothing is delivered).
-    # firestore = handed to the Firebase "Trigger Email" extension.
-    email_backend: Literal["console", "smtp", "firestore", "memory"] = "console"
+    email_backend: Literal["console", "smtp", "memory"] = "console"
     email_from: str = "IIA Uganda <no-reply@iia-uganda.local>"
     email_reply_to: str | None = None
     smtp_host: str = "localhost"
@@ -88,10 +87,6 @@ class Settings(BaseSettings):
     smtp_username: str | None = None
     smtp_password: SecretStr | None = None
     smtp_use_tls: bool = False
-    # Firebase: the service account key (the whole JSON file as one value) and the
-    # collection the Trigger Email extension watches.
-    firebase_service_account_json: SecretStr | None = None
-    firestore_mail_collection: str = "mail"
 
     # --- SMS ----------------------------------------------------------------
     # console = only written to the server log. Afro SMS is added once API access is granted.

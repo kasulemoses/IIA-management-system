@@ -1,10 +1,7 @@
-import json
 from datetime import timedelta
 from typing import Any
 
 import pytest
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -15,9 +12,7 @@ from app.core.email import (
     Attachment,
     DeliveryError,
     EmailMessage,
-    FirestoreEmailSender,
     MemoryEmailSender,
-    _fs_value,
 )
 from app.core.permissions import SystemRole
 from app.core.sms import MemorySmsSender, normalize_phone
@@ -130,77 +125,6 @@ def test_sms_without_a_usable_number_is_not_queued(db_session: Session) -> None:
     assert enqueue_sms(db_session, "12", "Hello") is None
     row = enqueue_sms(db_session, "0772123456", "Hello")
     assert row is not None and row.channel == Channel.SMS and row.to == "+256772123456"
-
-
-def test_firestore_document_shape(settings: Settings) -> None:
-    assert _fs_value({"to": "x", "a": ["y"]}) == {
-        "mapValue": {
-            "fields": {
-                "to": {"stringValue": "x"},
-                "a": {"arrayValue": {"values": [{"stringValue": "y"}]}},
-            }
-        }
-    }
-
-    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-    pem = key.private_bytes(
-        serialization.Encoding.PEM,
-        serialization.PrivateFormat.PKCS8,
-        serialization.NoEncryption(),
-    ).decode()
-    account = {
-        "client_email": "svc@p.iam.gserviceaccount.com",
-        "project_id": "p",
-        "private_key": pem,
-    }
-    s = settings.model_copy(
-        update={
-            "firebase_service_account_json": type(settings.secret_key)(json.dumps(account)),
-            "email_reply_to": "office@iia.test",
-        }
-    )
-    sender = FirestoreEmailSender(s)
-    calls: list[tuple[str, bytes]] = []
-
-    def fake_post(url: str, body: bytes, content_type: str, token: str | None = None) -> Any:
-        calls.append((url, body))
-        if "oauth2" in url:
-            return {"access_token": "tok", "expires_in": 3600}
-        return {"name": "projects/p/databases/(default)/documents/mail/abc123"}
-
-    sender._post = fake_post  # type: ignore[method-assign]
-    ref = sender.deliver(
-        EmailMessage(
-            to="m@example.com",
-            subject="Hi",
-            text="Body",
-            attachments=(Attachment("a.pdf", b"123"),),
-        )
-    )
-    assert ref == "abc123"
-    url, body = calls[-1]
-    assert url.endswith("/projects/p/databases/(default)/documents/mail")
-    fields = json.loads(body)["fields"]
-    assert fields["to"] == {"stringValue": "m@example.com"}
-    assert fields["replyTo"] == {"stringValue": "office@iia.test"}
-    message = fields["message"]["mapValue"]["fields"]
-    assert message["subject"] == {"stringValue": "Hi"}
-    attachment = message["attachments"]["arrayValue"]["values"][0]["mapValue"]["fields"]
-    assert attachment["encoding"] == {"stringValue": "base64"}
-
-    with pytest.raises(DeliveryError) as too_big:
-        sender.deliver(
-            EmailMessage(
-                to="m@example.com",
-                subject="Big",
-                text="x",
-                attachments=(Attachment("big.pdf", b"0" * 800_000),),
-            )
-        )
-    assert too_big.value.permanent
-
-
-# --- Message log API -------------------------------------------------------------
 
 
 def test_message_log_hides_secret_links_and_admin_can_retry(
