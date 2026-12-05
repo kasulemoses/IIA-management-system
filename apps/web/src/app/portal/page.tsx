@@ -6,7 +6,7 @@ import { Alert } from "@/components/ui/alert";
 import { buttonClasses } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { serverFetch } from "@/lib/api/server";
-import type { PortalOverview, Standing } from "@/lib/api/types";
+import type { CpdYear, PortalOverview, Standing } from "@/lib/api/types";
 import { requireMember } from "@/lib/auth/session";
 import { cn } from "@/lib/cn";
 import { formatDate, formatDateRange } from "@/lib/format";
@@ -14,6 +14,7 @@ import { formatMoney } from "@/lib/money";
 
 import { PageSkeleton } from "../staff/page-skeleton";
 import { MemberStatusBadge, RegistrationStatusBadge } from "../staff/status-badges";
+import { CpdProgress } from "./cpd/cpd-progress";
 import { RenewBox } from "./renew-box";
 
 export const metadata: Metadata = { title: "Member portal" };
@@ -66,7 +67,10 @@ function StandingCard({ s, name }: { s: Standing; name: string }) {
 
 async function DashboardContent() {
   await requireMember();
-  const o = await serverFetch<PortalOverview>("/portal/overview");
+  const [o, cpd] = await Promise.all([
+    serverFetch<PortalOverview>("/portal/overview"),
+    serverFetch<CpdYear>("/portal/cpd").catch(() => null),
+  ]);
   const owes = o.outstanding.count > 0;
 
   return (
@@ -168,6 +172,18 @@ async function DashboardContent() {
             All notices
           </Link>
         </Card>
+        <div className="space-y-6">
+        {cpd && (
+          <Card>
+            <CardTitle>CPD this year</CardTitle>
+            <div className="mt-3">
+              <CpdProgress data={cpd} size="sm" />
+            </div>
+            <Link href="/portal/cpd" className={cn(buttonClasses("secondary", "sm"), "mt-4")}>
+              CPD & certificates
+            </Link>
+          </Card>
+        )}
         <Card>
           <CardTitle>Need help?</CardTitle>
           <p className="mt-2 text-sm text-fg-muted">
@@ -179,6 +195,7 @@ async function DashboardContent() {
             Help & support
           </Link>
         </Card>
+        </div>
       </div>
     </div>
   );

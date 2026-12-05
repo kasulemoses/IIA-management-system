@@ -1,5 +1,6 @@
 "use client";
 
+import { FileText, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
@@ -62,7 +63,7 @@ export function MemberCpd({
     <Card>
       <CardTitle>CPD {data.year}</CardTitle>
       <div className="mt-3">
-        <CpdProgress data={data} />
+        <CpdProgress data={data} size="sm" />
       </div>
       {error && (
         <Alert tone="danger" className="mt-3">
@@ -86,7 +87,7 @@ export function MemberCpd({
                 </p>
               </div>
               <div className="shrink-0 text-right">
-                <p className="tabular-nums">{hours(r.hours)} h</p>
+                <p className="font-medium tabular-nums">{hours(r.hours)} h</p>
                 {canManage && r.source !== "event" && (
                   <button
                     type="button"
@@ -110,18 +111,31 @@ export function MemberCpd({
         </p>
       )}
       {certificates.length > 0 && (
-        <p className="mt-3 text-sm text-fg-muted">
-          {certificates.length} certificate{certificates.length === 1 ? "" : "s"} of attendance:{" "}
-          {certificates.slice(0, 3).map((c, i) => (
-            <span key={c.id}>
-              {i > 0 && ", "}
-              <a href={`/api/v1/certificates/${c.id}/pdf`} target="_blank" rel="noreferrer" className="text-brand-700 hover:underline">
-                {c.event_title}
-              </a>
-            </span>
-          ))}
-          {certificates.length > 3 && " …"}
-        </p>
+        <div className="mt-4 border-t border-border pt-3">
+          <p className="text-xs font-medium tracking-wide text-fg-muted uppercase">Certificates of attendance</p>
+          <ul className="mt-2 space-y-1.5 text-sm">
+            {certificates.slice(0, 5).map((c) => (
+              <li key={c.id} className="flex items-start gap-2">
+                <FileText className="mt-0.5 size-4 shrink-0 text-fg-muted" aria-hidden />
+                <a
+                  href={`/api/v1/certificates/${c.id}/pdf`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="min-w-0 text-brand-700 hover:underline"
+                >
+                  {c.event_title}
+                  <span className="block text-xs text-fg-muted">
+                    {c.event_dates}
+                    {c.cpd_hours && Number(c.cpd_hours) > 0 && ` · ${hours(c.cpd_hours)} CPD hours`}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          {certificates.length > 5 && (
+            <p className="mt-1 text-xs text-fg-muted">and {certificates.length - 5} earlier</p>
+          )}
+        </div>
       )}
       {canManage &&
         (adding ? (
@@ -129,19 +143,19 @@ export function MemberCpd({
             <Field label="Activity" htmlFor="cpd-title">
               <Input id="cpd-title" name="title" required minLength={3} maxLength={300} />
             </Field>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Type" htmlFor="cpd-type">
-                <Select id="cpd-type" name="activity_type" defaultValue="training">
-                  {ACTIVITY_TYPES.map((a) => (
-                    <option key={a.value} value={a.value}>
-                      {a.label}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="Provider" htmlFor="cpd-provider">
-                <Input id="cpd-provider" name="provider" maxLength={200} />
-              </Field>
+            <Field label="Type" htmlFor="cpd-type">
+              <Select id="cpd-type" name="activity_type" defaultValue="training">
+                {ACTIVITY_TYPES.map((a) => (
+                  <option key={a.value} value={a.value}>
+                    {a.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Provider (optional)" htmlFor="cpd-provider">
+              <Input id="cpd-provider" name="provider" maxLength={200} />
+            </Field>
+            <div className="grid grid-cols-[1fr_6rem] gap-3">
               <Field label="Date" htmlFor="cpd-date">
                 <Input id="cpd-date" name="activity_date" type="date" required max={today} defaultValue={today} />
               </Field>
@@ -160,7 +174,7 @@ export function MemberCpd({
           </form>
         ) : (
           <Button size="sm" variant="secondary" className="mt-4" onClick={() => setAdding(true)}>
-            Add CPD hours
+            <Plus className="size-4" aria-hidden /> Add CPD hours
           </Button>
         ))}
     </Card>

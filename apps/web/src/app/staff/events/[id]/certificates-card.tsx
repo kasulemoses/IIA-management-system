@@ -58,16 +58,26 @@ export function CertificatesCard({
     <Card>
       <CardTitle>Certificates</CardTitle>
       <CardDescription>
-        For attendees who were checked in and paid
-        {data.cpd_hours && Number(data.cpd_hours) > 0 ? `, with ${hours(data.cpd_hours)} CPD hours` : " (no CPD hours set)"}.
-        {data.finished ? " Sent automatically each morning; issue now to send them sooner." : " Issued after the event ends."}
+        {data.finished
+          ? "Emailed automatically each morning to attendees who were checked in and paid."
+          : "Emailed after the event ends to attendees who were checked in and paid."}
       </CardDescription>
+      <p className="mt-2 text-sm">
+        {data.cpd_hours && Number(data.cpd_hours) > 0 ? (
+          <>
+            Members get <span className="font-medium">{hours(data.cpd_hours)} CPD hours</span>.
+          </>
+        ) : (
+          <span className="text-fg-muted">No CPD hours are set for this event, so certificates show none.</span>
+        )}
+      </p>
       {error && (
         <Alert tone="danger" className="mt-3">
           {error}
         </Alert>
       )}
-      <dl className="mt-3 space-y-1 text-sm">
+      {(data.finished || data.rows.length > 0) && (
+      <dl className="mt-3 space-y-1 border-t border-border pt-3 text-sm">
         <div className="flex justify-between">
           <dt className="text-fg-muted">Issued</dt>
           <dd className="tabular-nums">{issued}</dd>
@@ -81,9 +91,10 @@ export function CertificatesCard({
           <dd className="tabular-nums">{unpaid.length}</dd>
         </div>
       </dl>
+      )}
       {canManage && data.finished && due > 0 && (
         <Button size="sm" className="mt-3" onClick={issue} disabled={pending}>
-          {pending ? "Issuing…" : "Issue certificates now"}
+          {pending ? "Issuing…" : `Issue ${due} now`}
         </Button>
       )}
       {unpaid.length > 0 && (
