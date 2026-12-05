@@ -10,14 +10,15 @@ import { NoAccess, PageHeader } from "@/components/ui/page-header";
 import { Table, Td, Th } from "@/components/ui/table";
 import { ApiError } from "@/lib/api/errors";
 import { serverFetch } from "@/lib/api/server";
-import type { GoodStandingLetter, Member } from "@/lib/api/types";
+import type { AttendanceCertificate, CpdYear, GoodStandingLetter, Member } from "@/lib/api/types";
 import { can, requireStaff } from "@/lib/auth/session";
-import { formatDate } from "@/lib/format";
+import { formatDate, kampalaDayKey } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
 
 import { PageSkeleton } from "../../page-skeleton";
 import { InvoiceStatusBadge, MemberStatusBadge } from "../../status-badges";
 import { MemberActions } from "./member-actions";
+import { MemberCpd } from "./member-cpd";
 import { MemberLetters } from "./member-letters";
 import { PortalCard } from "./portal-card";
 
@@ -32,10 +33,14 @@ async function MemberContent(props: PageProps<"/staff/members/[id]">) {
   const { id } = await props.params;
   let m: Member;
   let letters: GoodStandingLetter[];
+  let cpd: CpdYear;
+  let certificates: AttendanceCertificate[];
   try {
-    [m, letters] = await Promise.all([
+    [m, letters, cpd, certificates] = await Promise.all([
       serverFetch<Member>(`/members/${id}`),
       serverFetch<GoodStandingLetter[]>(`/members/${id}/letters`),
+      serverFetch<CpdYear>(`/members/${id}/cpd`),
+      serverFetch<AttendanceCertificate[]>(`/members/${id}/certificates`),
     ]);
   } catch (error) {
     if (error instanceof ApiError && [404, 422].includes(error.status)) notFound();
@@ -178,6 +183,13 @@ async function MemberContent(props: PageProps<"/staff/members/[id]">) {
           />
           <PortalCard member={m} canManage={can(me, "members.manage")} />
           <MemberLetters memberId={m.id} letters={letters} canManage={can(me, "members.manage")} />
+          <MemberCpd
+            memberId={m.id}
+            data={cpd}
+            certificates={certificates}
+            canManage={can(me, "cpd.manage")}
+            today={kampalaDayKey(new Date().toISOString())}
+          />
           <Card>
             <CardTitle>Details</CardTitle>
             <dl className="mt-3 space-y-2 text-sm">

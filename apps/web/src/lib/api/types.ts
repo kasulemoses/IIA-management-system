@@ -161,6 +161,8 @@ export interface Organisation {
   event_payment_reminder_every_days: number;
   birthday_greetings: boolean;
   daily_jobs_hour: number;
+  cpd_annual_target_hours: number;
+  cpd_reminder_month: number;
   updated_at: string;
 }
 
@@ -1443,4 +1445,91 @@ export interface ReportsOverview {
     capacity: number | null;
   }[];
   applications_waiting: number;
+}
+
+// --- CPD and certificates -------------------------------------------------------------
+
+export type CpdSource = "event" | "external" | "manual";
+export type CpdStatus = "pending" | "approved" | "rejected";
+
+export interface CpdRecord {
+  id: string;
+  source: CpdSource;
+  status: CpdStatus;
+  title: string;
+  provider: string | null;
+  activity_type: string;
+  activity_date: string;
+  hours: string;
+  hours_claimed: string | null;
+  description: string | null;
+  event_id: string | null;
+  has_evidence: boolean;
+  review_note: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+}
+
+export interface CpdYear {
+  year: number;
+  target: number;
+  approved: string;
+  pending: string;
+  remaining: string;
+  records: CpdRecord[];
+}
+
+export interface CpdSubmission extends CpdRecord {
+  member_id: string;
+  member_name: string;
+  membership_number: string | null;
+  submitted_by_id: string | null;
+}
+
+export interface AttendanceCertificate {
+  id: string;
+  number: string;
+  name: string;
+  event_id: string;
+  event_title: string;
+  event_dates: string;
+  cpd_hours: string | null;
+  issued_at: string;
+  verify_url: string;
+}
+
+export type CertificateState =
+  | "issued"
+  | "awaiting_event"
+  | "awaiting_payment"
+  | "clearance_requested"
+  | "cancelled";
+
+export interface EventCertificateRow {
+  attendee_id: string;
+  full_name: string;
+  certificate_name: string | null;
+  email: string | null;
+  member_id: string | null;
+  state: CertificateState;
+  certificate_id: string | null;
+  certificate_number: string | null;
+  cleared: boolean;
+  emailed_at: string | null;
+}
+
+export interface EventCertificates {
+  finished: boolean;
+  cpd_hours: string | null;
+  rows: EventCertificateRow[];
+}
+
+export interface CertificateCheck {
+  valid: boolean;
+  number: string;
+  name: string;
+  event_title: string;
+  event_dates: string;
+  cpd_hours: string | null;
+  issued_on: string;
 }

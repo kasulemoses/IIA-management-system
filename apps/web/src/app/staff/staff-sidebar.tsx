@@ -17,7 +17,7 @@ function initials(name: string): string {
 
 /** Numbers that need someone's attention; a failure here never breaks the menu. */
 async function attention(me: Awaited<ReturnType<typeof requireStaff>>) {
-  const [approvals, applications, support, messages] = await Promise.all([
+  const [approvals, applications, support, messages, cpd] = await Promise.all([
     can(me, "approvals.decide")
       ? serverFetch<Page<Approval>>("/approvals?status=pending&page_size=50").catch(() => null)
       : null,
@@ -26,12 +26,14 @@ async function attention(me: Awaited<ReturnType<typeof requireStaff>>) {
       ? serverFetch<Record<string, number>>("/support-requests/counts").catch(() => null)
       : null,
     can(me, "messages.read") ? serverFetch<DeliverySummary>("/messaging/summary").catch(() => null) : null,
+    can(me, "cpd.manage") ? serverFetch<unknown[]>("/cpd/submissions?status=pending").catch(() => null) : null,
   ]);
   return {
     approvals: approvals?.items.filter((a) => a.requested_by.id !== me.user.id).length ?? 0,
     applications: applications?.counts.submitted ?? 0,
     support: support?.open ?? 0,
     failedMessages: messages?.failed ?? 0,
+    cpd: cpd?.length ?? 0,
   };
 }
 
@@ -58,6 +60,9 @@ export async function StaffSidebar() {
               { href: "/staff/renewals", label: "Renewals", icon: "renewals" as const },
               { href: "/staff/organisations", label: "Organisations", icon: "organisations" as const },
             ]
+          : []),
+        ...(can(me, "cpd.manage")
+          ? [{ href: "/staff/cpd", label: "CPD", icon: "cpd" as const, count: counts.cpd }]
           : []),
       ],
     },

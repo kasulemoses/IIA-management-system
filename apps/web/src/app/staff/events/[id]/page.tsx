@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { NoAccess, PageHeader } from "@/components/ui/page-header";
 import { ApiError } from "@/lib/api/errors";
 import { serverFetch } from "@/lib/api/server";
-import type { EventRecord } from "@/lib/api/types";
+import type { EventCertificates, EventRecord } from "@/lib/api/types";
 import { can, requireStaff } from "@/lib/auth/session";
 import { MODE_LABELS } from "@/lib/events";
 import { formatDateRange, formatDateTime } from "@/lib/format";
@@ -17,6 +17,7 @@ import { formatMoney } from "@/lib/money";
 
 import { PageSkeleton } from "../../page-skeleton";
 import { EventStatusBadge } from "../../status-badges";
+import { CertificatesCard } from "./certificates-card";
 import { CheckInCard } from "./checkin-card";
 import { EventActions } from "./event-actions";
 import { ProgrammeSection, SpeakersSection, SponsorsSection, TicketsSection } from "./sections";
@@ -35,6 +36,10 @@ async function EventContent(props: PageProps<"/staff/events/[id]">) {
     throw error;
   }
   const manage = can(me, "events.manage") && e.status !== "cancelled";
+  const certificates =
+    e.status === "draft" || e.status === "cancelled"
+      ? null
+      : await serverFetch<EventCertificates>(`/events/${e.id}/certificates`).catch(() => null);
   const stats = e.stats;
 
   return (
@@ -103,6 +108,7 @@ async function EventContent(props: PageProps<"/staff/events/[id]">) {
           {e.status !== "draft" && (
             <CheckInCard event={e} canScan={can(me, "checkin.scan")} canManage={can(me, "events.manage")} />
           )}
+          {certificates && <CertificatesCard eventId={e.id} data={certificates} canManage={can(me, "events.manage")} />}
           <Card>
             <dl className="space-y-2 text-sm">
               {[

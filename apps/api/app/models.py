@@ -19,6 +19,7 @@ from app.modules.billing.models import (
     StatementImport,
     StatementLine,
 )
+from app.modules.cpd.models import AttendanceCertificate, CpdRecord
 from app.modules.events.models import (
     Attendee,
     Event,
@@ -62,10 +63,12 @@ __all__ = [
     "Application",
     "ApplicationDocument",
     "ApprovalRequest",
+    "AttendanceCertificate",
     "Attendee",
     "AuditEvent",
     "Base",
     "CatalogItem",
+    "CpdRecord",
     "DocumentSequence",
     "Event",
     "EventSession",

@@ -12,8 +12,10 @@ const CATEGORIES: [string, string][] = [
   ["renewal.reminder", "Renewal reminder"],
   ["event.reminder", "Event reminder"],
   ["event.payment_reminder", "Event payment reminder"],
+  ["event.certificate", "Attendance certificate"],
   ["event.", "Event"],
   ["member.birthday", "Birthday greeting"],
+  ["cpd.", "CPD reminder"],
   ["announcement", "Announcement"],
   ["billing.invoice", "Invoice"],
   ["billing.receipt", "Receipt"],
@@ -39,5 +41,6 @@ export const CATEGORY_FILTERS = [
   { value: "announcement", label: "Announcements" },
   { value: "billing.", label: "Invoices & receipts" },
   { value: "member.birthday", label: "Birthday greetings" },
+  { value: "cpd.", label: "CPD reminders" },
   { value: "application.", label: "Applications" },
 ];

@@ -27,6 +27,7 @@ import {
   Users,
   Wallet,
   type LucideIcon,
+  GraduationCap,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -60,6 +61,7 @@ const ICONS = {
   card: IdCard,
   bell: Bell,
   file: FileText,
+  cpd: GraduationCap,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

@@ -1,4 +1,4 @@
-"""Daily jobs: renewal reminders, event reminders, payment reminders, birthdays.
+"""Daily jobs: renewal, event and payment reminders, birthdays, certificates and CPD.
 
 The background worker runs `run_daily_jobs` once a day after the configured hour
 (Kampala time). Every job remembers what it sent (`sent_reminders`, or the
@@ -10,16 +10,19 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, timedelta
+from decimal import Decimal
 
 from sqlalchemy import extract, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.clock import local_time, utcnow
-from app.core.config import Settings
+from app.core.config import Settings, get_settings
 from app.core.email import EmailMessage
 from app.core.request_meta import RequestMeta
 from app.modules.billing.models import Invoice
+from app.modules.cpd import service as cpd
+from app.modules.cpd.certificate import format_hours
 from app.modules.events.models import (
     Attendee,
     Event,
@@ -273,6 +276,50 @@ def send_birthday_greetings(db: Session, *, today: date | None = None) -> int:
     return sent
 
 
+# --- CPD -------------------------------------------------------------------------------
+
+
+def send_cpd_reminders(db: Session, *, today: date | None = None) -> int:
+    org = get_org(db)
+    today = today or local_today()
+    if org.cpd_annual_target_hours <= 0 or not org.cpd_reminder_month:
+        return 0
+    if today.month < org.cpd_reminder_month:
+        return 0
+    portal = f"{get_settings().web_base_url.rstrip('/')}/portal/cpd"
+    sent = 0
+    for member, hours in cpd.behind_members(db, today.year):
+        if not _claim(db, "cpd.behind", member.id, str(today.year)):
+            continue
+        remaining = Decimal(org.cpd_annual_target_hours) - hours
+        rendered = templates.render(
+            db,
+            "cpd.behind",
+            {
+                "org_name": org.short_name,
+                "first_name": member.first_name,
+                "year": str(today.year),
+                "hours": format_hours(hours),
+                "target": str(org.cpd_annual_target_hours),
+                "remaining": format_hours(remaining),
+                "portal_link": portal,
+            },
+        )
+        if not rendered.enabled:
+            continue
+        enqueue_email(
+            db,
+            EmailMessage(
+                to=member.email or "",
+                subject=rendered.subject,
+                text=rendered.body,
+                category="cpd.behind",
+            ),
+        )
+        sent += 1
+    return sent
+
+
 def _is_leap(year: int) -> bool:
     return year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
 
@@ -303,6 +350,12 @@ JOBS: tuple[Job, ...] = (
         lambda db, _s, t: send_payment_reminders(db, today=t),
     ),
     Job("birthdays", "Birthday greetings", lambda db, _s, t: send_birthday_greetings(db, today=t)),
+    Job(
+        "certificates",
+        "Attendance certificates",
+        lambda db, _s, t: cpd.issue_due(db, sender=OutboxEmailSender(db), today=t),
+    ),
+    Job("cpd_reminders", "CPD reminders", lambda db, _s, t: send_cpd_reminders(db, today=t)),
 )
 
 

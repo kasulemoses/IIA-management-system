@@ -24,6 +24,7 @@ from app.modules.billing.models import (
     Receipt,
 )
 from app.modules.billing.pdf import METHOD_LABELS
+from app.modules.cpd.models import CpdRecord, CpdSource, CpdStatus
 from app.modules.events.models import (
     Attendee,
     CheckIn,
@@ -44,7 +45,7 @@ from app.modules.membership.models import (
 )
 from app.modules.membership.status import GOOD_STANDING, LABELS, MemberStatus, derive
 from app.modules.reports.model import Column, Figure, Kind, Period, Report, Section, Value
-from app.modules.settings.service import local_today
+from app.modules.settings.service import get_org, local_today
 
 ZERO = Decimal(0)
 
@@ -974,3 +975,90 @@ def monthly_pack(db: Session, period: Period, *, show_money: bool) -> Report:
             if s.title in {"Income by type", "Payments by method", "Outstanding invoices by age"}
         ]
     return Report("monthly", "Monthly report", period.label, figures, sections)
+
+
+# --- CPD -------------------------------------------------------------------------------
+
+
+def cpd_report(db: Session, year: int) -> Report:
+    """CPD hours of every member in good standing for one calendar year."""
+    target = get_org(db).cpd_annual_target_hours
+    categories = _categories(db)
+    hours: dict[tuple[uuid.UUID, bool], Decimal] = defaultdict(Decimal)
+    for member_id, source, total in db.execute(
+        select(CpdRecord.member_id, CpdRecord.source, func.sum(CpdRecord.hours))
+        .where(
+            CpdRecord.status == CpdStatus.APPROVED,
+            func.extract("year", CpdRecord.activity_date) == year,
+        )
+        .group_by(CpdRecord.member_id, CpdRecord.source)
+    ):
+        hours[(member_id, source == CpdSource.EVENT)] += Decimal(total)
+    pending = db.scalar(
+        select(func.count()).where(
+            CpdRecord.status == CpdStatus.PENDING,
+            func.extract("year", CpdRecord.activity_date) == year,
+        )
+    )
+    rows: list[dict[str, Value]] = []
+    met = 0
+    for m, status in member_statuses(db):
+        if status not in GOOD_STANDING:
+            continue
+        events, other = hours[(m.id, True)], hours[(m.id, False)]
+        total = events + other
+        if target:
+            done = total >= target
+            met += done
+            state = "Met" if done else f"{target - total:g} to go"
+        else:
+            state = "No target set"
+        rows.append(
+            {
+                "name": m.full_name,
+                "iia_id": m.iia_global_id,
+                "category": categories.get(m.category_id) if m.category_id else None,
+                "events": events,
+                "other": other,
+                "total": total,
+                "state": state,
+            }
+        )
+    rows.sort(key=lambda r: (Decimal(str(r["total"])), str(r["name"])))
+    all_hours = sum((Decimal(str(r["total"])) for r in rows), Decimal(0))
+    figures = [
+        Figure("Members in good standing", len(rows)),
+        Figure("Yearly target (hours)", target or "Not set"),
+        Figure("Met the target", met if target else "—"),
+        Figure("Approved CPD hours", all_hours),
+        Figure("Submissions waiting for review", pending or 0),
+    ]
+    notes = (
+        []
+        if target
+        else ["No yearly CPD target is set yet. Set one under Settings to track who is behind."]
+    )
+    return Report(
+        "cpd",
+        "CPD compliance",
+        str(year),
+        figures,
+        [
+            Section(
+                "Members in good standing",
+                [
+                    Column("name", "Name"),
+                    Column("iia_id", "IIA Global ID"),
+                    Column("category", "Category"),
+                    Column("events", "IIA events (hours)", Kind.NUMBER),
+                    Column("other", "Other CPD (hours)", Kind.NUMBER),
+                    Column("total", "Total hours", Kind.NUMBER),
+                    Column("state", "Against target"),
+                ],
+                rows,
+                note="Fewest hours first. Only approved hours count.",
+                empty="No members in good standing.",
+            )
+        ],
+        notes,
+    )

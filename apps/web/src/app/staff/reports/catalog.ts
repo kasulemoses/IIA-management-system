@@ -4,7 +4,7 @@ export interface ReportInfo {
   title: string;
   description: string;
   /** How the period is chosen. */
-  period: "range" | "month" | "event" | "none";
+  period: "range" | "month" | "event" | "year" | "none";
   permission?: string;
 }
 
@@ -39,6 +39,13 @@ export const REPORTS: ReportInfo[] = [
     title: "Event report",
     description: "One event in detail: tickets, attendance by day, attendee list and unpaid bookings.",
     period: "event",
+  },
+  {
+    key: "cpd",
+    title: "CPD compliance",
+    description: "CPD hours of every member in good standing for a year, against the yearly target.",
+    period: "year",
+    permission: "members.read",
   },
   {
     key: "register",

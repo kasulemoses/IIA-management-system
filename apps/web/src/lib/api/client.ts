@@ -14,11 +14,13 @@ function baseUrl(): string {
 export interface ApiRequestInit extends Omit<RequestInit, "body"> {
   /** JSON-serialisable request body. */
   json?: unknown;
+  /** Multipart body (file uploads). The browser sets the content type. */
+  form?: FormData;
 }
 
 /** Typed fetch against the IIA API. Throws ApiError for non-2xx responses. */
 export async function apiFetch<T>(path: string, init: ApiRequestInit = {}): Promise<T> {
-  const { json, headers, ...rest } = init;
+  const { json, form, headers, ...rest } = init;
   const response = await fetch(`${baseUrl()}${API_PREFIX}${path}`, {
     ...rest,
     credentials: "same-origin",
@@ -29,7 +31,7 @@ export async function apiFetch<T>(path: string, init: ApiRequestInit = {}): Prom
       ...(json !== undefined ? { "Content-Type": "application/json" } : {}),
       ...headers,
     },
-    body: json !== undefined ? JSON.stringify(json) : undefined,
+    body: form ?? (json !== undefined ? JSON.stringify(json) : undefined),
   });
 
   const text = await response.text();

@@ -27,6 +27,7 @@ export async function PortalSidebar() {
             items: [
               { href: "/portal/billing", label: "Invoices & receipts", icon: "invoices", count: overview?.outstanding.count },
               { href: "/portal/events", label: "Events & tickets", icon: "tickets" },
+              { href: "/portal/cpd", label: "CPD & certificates", icon: "cpd" },
             ],
           },
           {

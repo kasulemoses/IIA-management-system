@@ -84,6 +84,13 @@ function Filters({
           </div>
         </>
       )}
+      {info.period === "year" && (
+        <div className="w-32">
+          <Field label="Year" htmlFor="year">
+            <Input id="year" name="year" type="number" min={2000} max={Number(today.slice(0, 4))} defaultValue={params.year ?? today.slice(0, 4)} />
+          </Field>
+        </div>
+      )}
       {info.period === "event" &&
         (canPickEvent ? (
           <div className="w-full sm:w-96">
@@ -112,6 +119,7 @@ async function ReportContent(props: PageProps<"/staff/reports/[key]">) {
     to: first(sp.to),
     month: first(sp.month),
     event_id: first(sp.event_id),
+    year: first(sp.year),
   };
   const today = kampalaDayKey(new Date().toISOString());
   const qs = new URLSearchParams();
@@ -121,6 +129,7 @@ async function ReportContent(props: PageProps<"/staff/reports/[key]">) {
   }
   if (info.period === "month") qs.set("month", params.month ?? today.slice(0, 7));
   if (info.period === "event" && params.event_id) qs.set("event_id", params.event_id);
+  if (info.period === "year") qs.set("year", params.year ?? today.slice(0, 4));
 
   const waitingForEvent = info.period === "event" && !params.event_id;
   let report: ReportData | null = null;

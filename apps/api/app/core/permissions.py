@@ -25,6 +25,7 @@ class Permission(StrEnum):
     MEMBERS_MANAGE = "members.manage"
     APPLICATIONS_REVIEW = "applications.review"
     APPLICATIONS_APPROVE = "applications.approve"
+    CPD_MANAGE = "cpd.manage"
 
     # Billing
     BILLING_READ = "billing.read"
@@ -61,6 +62,7 @@ PERMISSION_DESCRIPTIONS: dict[Permission, str] = {
     Permission.MEMBERS_MANAGE: "Create and edit member records",
     Permission.APPLICATIONS_REVIEW: "Review membership applications",
     Permission.APPLICATIONS_APPROVE: "Approve or reject membership applications",
+    Permission.CPD_MANAGE: "Review members' CPD submissions and add or remove CPD hours",
     Permission.BILLING_READ: "View invoices, payments and receipts",
     Permission.BILLING_INVOICES_MANAGE: "Create, issue and request voiding of invoices",
     Permission.BILLING_PAYMENTS_RECORD: "Record offline payments",
@@ -123,6 +125,7 @@ SYSTEM_ROLE_PERMISSIONS: dict[SystemRole, frozenset[str]] = {
             P.MEMBERS_READ,
             P.MEMBERS_MANAGE,
             P.APPLICATIONS_REVIEW,
+            P.CPD_MANAGE,
             P.APPROVALS_READ,
             P.EVENTS_READ,
             P.REPORTS_READ,

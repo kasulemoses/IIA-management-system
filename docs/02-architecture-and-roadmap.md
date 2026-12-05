@@ -155,6 +155,11 @@ Notifications (9) and reports (10) are started as infrastructure in Phases 1–2
 - [ ] **Live check once email works:** a test email (inbox, not spam), and one announcement approved end to end by a second person.
 - [ ] **Decide on in-app notifications for members** (a bell for "invoice ready", "application approved" and the like). Today "in-app" means announcements posted as portal notices.
 
+**Phase 11 (CPD & certificates)**: built, with these left for later:
+
+- [ ] **Yearly CPD target.** IIA Uganda to confirm the number of hours (requirements question 10). Until then the target is 0: hours are recorded, nobody is reminded.
+- [ ] **Different targets per membership category**, if IIA Uganda wants them (e.g. students). Today one target applies to everyone.
+
 **Before go-live**: move the site to IIA Uganda's own domain (e.g. `portal.iia-uganda.org`) so links and card QR codes don't depend on `vercel.app`, then clear the test data and work through the checklist in `03-deployment.md`.
 
 ## 7. Definition of done (every phase)

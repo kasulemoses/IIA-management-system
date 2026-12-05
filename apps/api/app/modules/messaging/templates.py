@@ -176,6 +176,60 @@ DEFINITIONS: dict[str, TemplateDefinition] = {
             sms_body=None,
             placeholders={**ORG, "first_name": "Member's first name", "full_name": "Full name"},
         ),
+        TemplateDefinition(
+            key="event.certificate",
+            name="Attendance certificate",
+            description=(
+                "Sent with the certificate PDF after an event to attendees who were checked in "
+                "and have paid."
+            ),
+            subject="Your certificate of attendance: {event_title}",
+            body=(
+                "Hello {first_name},\n\n"
+                "Thank you for attending {event_title} ({event_dates}). Your certificate of "
+                "attendance is attached ({cpd_hours}).\n\n"
+                "Anyone can check that it is genuine by scanning its QR code or visiting:\n"
+                "{verify_link}\n\n"
+                "{org_name}"
+            ),
+            sms_body=None,
+            placeholders={
+                **ORG,
+                "first_name": "Attendee's first name",
+                "event_title": "Event name",
+                "event_dates": "Event dates",
+                "cpd_hours": "CPD hours awarded, e.g. '8 CPD hours'",
+                "verify_link": "Link to check the certificate",
+            },
+        ),
+        TemplateDefinition(
+            key="cpd.behind",
+            name="CPD reminder",
+            description=(
+                "Sent once a year, from the CPD reminder month, to members in good standing "
+                "who have fewer CPD hours than the yearly target."
+            ),
+            subject="Your CPD hours for {year}",
+            body=(
+                "Dear {first_name},\n\n"
+                "Our records show {hours} CPD hours for {year}, against the target of "
+                "{target} hours. You need {remaining} more hours before the end of the year.\n\n"
+                "IIA Uganda events count automatically. You can add other learning, such as "
+                "courses and webinars, with a certificate or other evidence in the member "
+                "portal: {portal_link}\n\n"
+                "{org_name}"
+            ),
+            sms_body=None,
+            placeholders={
+                **ORG,
+                "first_name": "Member's first name",
+                "year": "The CPD year, e.g. 2026",
+                "hours": "Approved CPD hours so far this year",
+                "target": "Yearly target",
+                "remaining": "Hours still needed",
+                "portal_link": "Link to the member portal's CPD page",
+            },
+        ),
     )
 }
 

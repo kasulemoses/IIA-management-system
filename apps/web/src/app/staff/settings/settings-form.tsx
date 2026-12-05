@@ -61,6 +61,8 @@ export function SettingsForm({ org }: { org: Organisation }) {
           event_payment_reminder_every_days: Number(f.get("event_payment_reminder_every_days")),
           birthday_greetings: f.get("birthday_greetings") === "on",
           daily_jobs_hour: Number(f.get("daily_jobs_hour")),
+          cpd_annual_target_hours: Number(f.get("cpd_annual_target_hours")),
+          cpd_reminder_month: Number(f.get("cpd_reminder_month")),
         },
       });
       return true;
@@ -177,7 +179,8 @@ export function SettingsForm({ org }: { org: Organisation }) {
         </div>
       </Card>
       <Card>
-        <CardTitle>Letters of good standing</CardTitle>
+        <CardTitle>Letters and certificates</CardTitle>
+        <p className="mt-1 text-sm text-fg-muted">Who signs letters of good standing and certificates of attendance.</p>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <Field label="Signed by (name)" htmlFor="letter_signatory_name">
             <Input id="letter_signatory_name" name="letter_signatory_name" defaultValue={org.letter_signatory_name} />
@@ -227,6 +230,39 @@ export function SettingsForm({ org }: { org: Organisation }) {
             <input type="checkbox" name="birthday_greetings" defaultChecked={org.birthday_greetings} className="size-4" />
             Send members a birthday greeting
           </label>
+        </div>
+      </Card>
+      <Card>
+        <CardTitle>CPD</CardTitle>
+        <p className="mt-1 text-sm text-fg-muted">
+          Hours of continuing professional development each member should earn per calendar year. IIA Uganda events
+          count automatically; members add other learning in the portal.
+        </p>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <Field label="Yearly target (hours)" htmlFor="cpd_annual_target_hours" hint="0 means no target yet: hours are recorded but nobody is reminded.">
+            <Input
+              id="cpd_annual_target_hours"
+              name="cpd_annual_target_hours"
+              type="number"
+              min="0"
+              max="500"
+              defaultValue={org.cpd_annual_target_hours}
+            />
+          </Field>
+          <Field
+            label="Remind members who are behind from"
+            htmlFor="cpd_reminder_month"
+            hint="One email a year to members in good standing below the target."
+          >
+            <Select id="cpd_reminder_month" name="cpd_reminder_month" defaultValue={org.cpd_reminder_month}>
+              <option value={0}>Never</option>
+              {Array.from({ length: 12 }, (_, i) => (
+                <option key={i + 1} value={i + 1}>
+                  {new Date(2000, i, 1).toLocaleString("en-GB", { month: "long" })}
+                </option>
+              ))}
+            </Select>
+          </Field>
         </div>
       </Card>
       <Button type="submit" disabled={pending}>

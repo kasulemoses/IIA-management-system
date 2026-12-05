@@ -118,7 +118,9 @@ The background sender also runs the daily reminders once a day, from the hour se
 - renewal reminders (days set under Membership standing),
 - event reminders to confirmed attendees, with their ticket link,
 - payment reminders for event bookings still waiting for payment,
-- birthday greetings.
+- birthday greetings,
+- certificates of attendance for events that have ended (emailed with the PDF; members get the event's CPD hours at the same time),
+- CPD reminders, once a year from the month set under **Settings → CPD**, to members in good standing below the yearly target.
 
 Each person gets each reminder once, however often the job runs, and two API servers never run it twice on the same day. **No Railway cron service is needed any more**; if one was set up for `renewal-reminders`, it can be deleted (leaving it does no harm). The wording of each reminder can be changed under **Messages → Message wording**, and **Messages → Daily reminders** shows when each last ran, with a **Run now** button for administrators.
 
@@ -133,6 +135,15 @@ python -m app.cli send-messages
 ```
 
 To stop the background sender on a server (for example a second copy used only for maintenance), set `BACKGROUND_WORKER=false`.
+
+## CPD and certificates
+
+- **Who gets a certificate.** Attendees who were checked in at the event and whose ticket is fully paid (or free). The certificate is issued the morning after the event ends, or straight away with **Issue certificates now** on the event page. Online attendees need to be checked in from the desk (search by name) to count.
+- **Attended but not paid.** The event page lists them. **Ask to clear** sends a request to management under Approvals; once approved, the certificate is issued and emailed. If they pay instead, the next morning's run issues it.
+- **CPD hours.** The event's CPD hours (set when editing the event) are credited to the member when the certificate is issued. Attendees are matched to members by the membership number given at registration, or by email address.
+- **Other CPD.** Members add courses and webinars with evidence under **CPD & certificates** in the portal. The membership office reviews them under **CPD** in the staff menu and can credit fewer hours than claimed, with a note.
+- **Yearly target.** Set under **Settings → CPD**. It is 0 (no target) until IIA Uganda confirms one; hours are still recorded. The **CPD compliance** report shows every member in good standing against the target.
+- **Checking a certificate.** The QR code on each certificate opens `/verify/certificate/<code>`.
 
 ## Before go-live: clear the test data
 

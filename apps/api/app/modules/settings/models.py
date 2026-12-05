@@ -61,7 +61,11 @@ class OrganisationSettings(Base):
     birthday_greetings: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
     # Hour of the day (Kampala time) when reminders and greetings go out.
     daily_jobs_hour: Mapped[int] = mapped_column(Integer, default=8, server_default="8")
-    # Who signs letters of good standing.
+    # CPD hours each member should earn per calendar year (0 = no target yet).
+    cpd_annual_target_hours: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # Month (1-12) from which members below the target get one reminder a year (0 = off).
+    cpd_reminder_month: Mapped[int] = mapped_column(Integer, default=10, server_default="10")
+    # Who signs letters of good standing and attendance certificates.
     letter_signatory_name: Mapped[str] = mapped_column(String(200), default="", server_default="")
     letter_signatory_title: Mapped[str] = mapped_column(
         String(200), default="Chief Executive Officer", server_default="Chief Executive Officer"

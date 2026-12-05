@@ -41,7 +41,7 @@ router = APIRouter(prefix="/reports", tags=["reports"])
 
 Reader = Annotated[Principal, Depends(require(Permission.REPORTS_READ))]
 Meta = Annotated[RequestMeta, Depends(get_request_meta)]
-ReportKey = Literal["membership", "register", "finance", "events", "event", "monthly"]
+ReportKey = Literal["membership", "register", "finance", "events", "event", "monthly", "cpd"]
 Format = Literal["json", "xlsx", "pdf"]
 
 SCREEN_ROW_LIMIT = 500
@@ -243,16 +243,19 @@ def get_report(
     end: Annotated[date | None, Query(alias="to")] = None,
     month: str | None = None,
     event_id: uuid.UUID | None = None,
+    year: Annotated[int | None, Query(ge=2000, le=2100)] = None,
     format: Format = "json",
 ) -> ReportOut | Response:
     show_money = principal.has(Permission.REPORTS_FINANCE)
     if key == "finance" and not show_money:
         raise PermissionDeniedError("Finance reports need the finance reports permission.")
-    if key == "register" and not principal.has(Permission.MEMBERS_READ):
-        raise PermissionDeniedError("The member register needs access to member records.")
+    if key in {"register", "cpd"} and not principal.has(Permission.MEMBERS_READ):
+        raise PermissionDeniedError("This report needs access to member records.")
 
     if key == "register":
         report = builders.member_register(db)
+    elif key == "cpd":
+        report = builders.cpd_report(db, year or local_today().year)
     elif key == "event":
         if event_id is None:
             raise BusinessRuleError("Choose an event.")

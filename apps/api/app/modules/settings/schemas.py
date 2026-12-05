@@ -30,6 +30,8 @@ class OrganisationOut(BaseModel):
     daily_jobs_hour: int
     letter_signatory_name: str
     letter_signatory_title: str
+    cpd_annual_target_hours: int
+    cpd_reminder_month: int
     updated_at: datetime
 
 
@@ -61,6 +63,8 @@ class OrganisationUpdate(BaseModel):
     daily_jobs_hour: int | None = Field(default=None, ge=0, le=23)
     letter_signatory_name: str | None = Field(default=None, max_length=200)
     letter_signatory_title: str | None = Field(default=None, max_length=200)
+    cpd_annual_target_hours: int | None = Field(default=None, ge=0, le=500)
+    cpd_reminder_month: int | None = Field(default=None, ge=0, le=12)
 
     @field_validator("renewal_reminder_days")
     @classmethod

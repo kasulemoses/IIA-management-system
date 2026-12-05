@@ -17,6 +17,9 @@ from app.modules.applications.router import router as applications_router
 from app.modules.approvals.router import router as approvals_router
 from app.modules.audit.router import router as audit_router
 from app.modules.billing.router import router as billing_router
+from app.modules.cpd.router import portal_router as portal_cpd_router
+from app.modules.cpd.router import public_router as public_cpd_router
+from app.modules.cpd.router import router as cpd_router
 from app.modules.events.checkin_router import public_router as public_tickets_router
 from app.modules.events.checkin_router import router as checkin_router
 from app.modules.events.router import public_router as public_events_router
@@ -112,6 +115,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         public_verify_router,
         messaging_router,
         reports_router,
+        cpd_router,
+        portal_cpd_router,
+        public_cpd_router,
     ):
         api.include_router(router)
     app.include_router(api)
