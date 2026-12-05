@@ -31,7 +31,10 @@ function DeliveryBanner({ summary }: { summary: DeliverySummary }) {
   return (
     <div className="mb-6 space-y-3">
       {notDelivering.length > 0 && (
-        <Alert tone="warning" title={`${notDelivering.join(" and ")} are not being delivered yet`}>
+        <Alert
+          tone="warning"
+          title={`${notDelivering.join(" and ").replace(/^./, (c) => c.toUpperCase())} ${notDelivering.length === 1 && notDelivering[0] === "SMS" ? "is" : "are"} not being delivered yet`}
+        >
           {notDelivering.includes("emails")
             ? "No email service is connected, so emails are only written to the server log. "
             : ""}

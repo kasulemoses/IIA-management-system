@@ -8,9 +8,10 @@ import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatTile } from "@/components/ui/stat-tile";
 import { serverFetch } from "@/lib/api/server";
-import type { ApplicationCounts, Approval, Page, StaffUser } from "@/lib/api/types";
+import type { ApplicationCounts, Approval, Page, ReportsOverview, StaffUser } from "@/lib/api/types";
 import { can, requireStaff } from "@/lib/auth/session";
 
+import { DashboardFigures } from "./dashboard-figures";
 import { PageSkeleton } from "./page-skeleton";
 
 export const metadata: Metadata = { title: "Staff dashboard" };
@@ -27,9 +28,10 @@ async function StaffDashboardContent() {
       ? serverFetch<Page<unknown>>("/profile-changes?status=pending&page_size=1")
       : null,
   ]);
-  const applications = can(me, "applications.review")
-    ? await serverFetch<ApplicationCounts>("/applications/counts")
-    : null;
+  const [applications, overview] = await Promise.all([
+    can(me, "applications.review") ? serverFetch<ApplicationCounts>("/applications/counts") : null,
+    can(me, "reports.read") ? serverFetch<ReportsOverview>("/reports/overview") : null,
+  ]);
   const awaitingMe = pending?.items.filter((a) => a.requested_by.id !== me.user.id) ?? [];
 
   return (
@@ -122,9 +124,7 @@ async function StaffDashboardContent() {
           </StatTile>
         )}
       </div>
-      <p className="mt-6 text-xs text-fg-muted">
-        Membership, finance and event figures arrive with the reports phase.
-      </p>
+      {overview && <DashboardFigures data={overview} canSeeMembers={can(me, "members.read")} />}
     </>
   );
 }

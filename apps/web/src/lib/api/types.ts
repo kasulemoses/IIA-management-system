@@ -1378,3 +1378,69 @@ export interface AnnouncementReach {
   emails: number;
   phones: number;
 }
+
+// --- Reports ----------------------------------------------------------------
+
+export type ReportKind = "text" | "number" | "money" | "date" | "percent";
+export type ReportCell = string | number | null;
+
+export interface ReportColumn {
+  key: string;
+  label: string;
+  kind: ReportKind;
+}
+
+export interface ReportFigure {
+  label: string;
+  value: ReportCell;
+  kind: ReportKind;
+  note: string | null;
+}
+
+export interface ReportSection {
+  title: string;
+  columns: ReportColumn[];
+  rows: Record<string, ReportCell>[];
+  total: Record<string, ReportCell> | null;
+  note: string | null;
+  empty: string;
+  truncated: boolean;
+}
+
+export interface ReportData {
+  key: string;
+  title: string;
+  period: string;
+  figures: ReportFigure[];
+  sections: ReportSection[];
+  notes: string[];
+}
+
+export interface ReportsOverview {
+  members: {
+    on_register: number;
+    good_standing: number;
+    not_good_standing: number;
+    joined_this_month: number;
+    renewals_this_month: number;
+    due_next_30_days: number;
+    by_status: { status: string; label: string; count: number }[];
+  };
+  finance: {
+    received_this_month: string;
+    received_last_month: string;
+    owed: string;
+    overdue: string;
+    pending_confirmation: number;
+    income_by_month: { month: string; label: string; amount: string }[];
+  } | null;
+  upcoming_events: {
+    id: string;
+    title: string;
+    starts_at: string;
+    confirmed: number;
+    pending: number;
+    capacity: number | null;
+  }[];
+  applications_waiting: number;
+}

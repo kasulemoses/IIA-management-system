@@ -40,7 +40,12 @@ export async function StaffSidebar() {
   const counts = await attention(me);
 
   const groups: SideNavGroup[] = [
-    { items: [{ href: "/staff", label: "Dashboard", icon: "dashboard" }] },
+    {
+      items: [
+        { href: "/staff", label: "Dashboard", icon: "dashboard" },
+        ...(can(me, "reports.read") ? [{ href: "/staff/reports", label: "Reports", icon: "reports" as const }] : []),
+      ],
+    },
     {
       label: "Membership",
       items: [

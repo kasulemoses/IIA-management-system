@@ -32,6 +32,11 @@ def _zone(name: str) -> ZoneInfo:
     return ZoneInfo(name)
 
 
+def local_zone() -> ZoneInfo:
+    """The organisation's timezone (Africa/Kampala by default)."""
+    return _zone(get_settings().timezone)
+
+
 def local_time(value: datetime) -> datetime:
     """Convert to the organisation's timezone (Africa/Kampala by default)."""
     return value.astimezone(_zone(get_settings().timezone))

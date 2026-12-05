@@ -31,6 +31,7 @@ from app.modules.portal.router import public_router as public_portal_router
 from app.modules.portal.router import router as portal_router
 from app.modules.portal.router import staff_router as portal_staff_router
 from app.modules.renewals.router import router as renewals_router
+from app.modules.reports.router import router as reports_router
 from app.modules.settings.router import router as settings_router
 from app.modules.staff.router import router as staff_router
 from app.modules.standing.router import public_router as public_verify_router
@@ -110,6 +111,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         standing_router,
         public_verify_router,
         messaging_router,
+        reports_router,
     ):
         api.include_router(router)
     app.include_router(api)

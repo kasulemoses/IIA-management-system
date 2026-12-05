@@ -5,6 +5,7 @@ import {
   Building2,
   CalendarDays,
   ClipboardCheck,
+  FileBarChart,
   FileText,
   History,
   IdCard,
@@ -35,6 +36,7 @@ import { cn } from "@/lib/cn";
 /** Icons are named, because server components can't hand components to client ones. */
 const ICONS = {
   dashboard: LayoutDashboard,
+  reports: FileBarChart,
   applications: ClipboardCheck,
   members: Users,
   renewals: RefreshCcw,
